@@ -1068,7 +1068,12 @@ function syncGrowthFigures(){
   const on=id==='roots'?stage===1:id==='deep'?stage===3:id==='canopy'?full:(stage===2&&pillars&&visible(id));
   if(!on){el.hidden=true;clearInterval(el.typeTimer);clearTimeout(el.hideTimer);el.wasShown=false;continue;}
   el.hidden=false;
-  if(!el.wasShown){el.wasShown=true;const text=title+'\n'+copy;let i=0;clearInterval(el.typeTimer);
+  if(!el.wasShown){el.wasShown=true;
+   // Reserve the complete caption height before typing so its anchor never shifts.
+   el.style.minHeight='';el.querySelector('strong').textContent=title;el.querySelector('span').textContent=copy;
+   el.style.minHeight=el.offsetHeight+'px';
+   el.querySelector('strong').textContent='';el.querySelector('span').textContent='';
+   const text=title+'\n'+copy;let i=0;clearInterval(el.typeTimer);
    const tick=()=>{i=Math.min(text.length,i+3);el.querySelector('strong').textContent=text.slice(0,Math.min(i,title.length));el.querySelector('span').textContent=i>title.length?copy.slice(0,i-title.length-1):'';if(i>=text.length){clearInterval(el.typeTimer);positionGrowthFigures();if(id==='canopy'){clearTimeout(el.hideTimer);el.hideTimer=setTimeout(()=>{el.hidden=true;},8000);}}};
    if(reduced.matches){i=text.length;tick();}else{el.typeTimer=setInterval(tick,20);tick();}
   }
@@ -1087,25 +1092,19 @@ function positionGrowthFigures(){
   const cw=el.offsetWidth,ch=el.offsetHeight;
   if(id==='roots'){
    const p=positions.seed;
-   el.style.left=(w-cw)/2+'px';el.style.top=Math.max(12,p.y-ch-70)+'px';
+   el.style.left=(w-cw)/2+'px';el.style.top=Math.max(12,p.y-els.seed.offsetHeight/2-ch-30)+'px';
    el.style.textAlign='center';continue;
   }
 
   if(main.includes(id)){
    const panel=els[id],p=positions[id];
    el.style.left=Math.max(12,Math.min(w-cw-12,p.x-cw/2+(id==='communication'?-48:id==='digital'?48:0)))+'px';
-   el.style.top=Math.max(12,p.y-panel.offsetHeight/2-ch-18)+'px';
+   el.style.top=Math.max(12,p.y-panel.offsetHeight/2-ch-30)+'px';
    continue;
   }
-  const obstacles=Object.entries(els).filter(([key])=>visible(key)).map(([key,node])=>({x:positions[key].x-node.offsetWidth/2-10,y:positions[key].y-node.offsetHeight/2-10,w:node.offsetWidth+20,h:node.offsetHeight+20}));
-  for(const [other,note] of growthFigures)if(other!==id&&!note.hidden&&note.style.left)obstacles.push({x:parseFloat(note.style.left)-5,y:parseFloat(note.style.top)-5,w:note.offsetWidth+10,h:note.offsetHeight+10});
-  let best=null;
-  for(let dy=-150;dy<=150;dy+=30)for(let dx=-240;dx<=240;dx+=40){
-   const nx=Math.max(130,Math.min(w-cw-16,x+dx)),ny=Math.max(16,Math.min(h-ch-16,y+dy));
-   const overlap=obstacles.reduce((sum,o)=>sum+Math.max(0,Math.min(nx+cw,o.x+o.w)-Math.max(nx,o.x))*Math.max(0,Math.min(ny+ch,o.y+o.h)-Math.max(ny,o.y)),0);
-   const score=overlap*100+dx*dx+dy*dy;if(!best||score<best.score)best={x:nx,y:ny,score};
-  }
-  el.style.left=best.x+'px';el.style.top=best.y+'px';
+  // Fixed locations: no collision search or post-typing position changes.
+  el.style.left=Math.max(12,Math.min(w-cw-12,x))+'px';
+  el.style.top=Math.max(12,Math.min(h-ch-12,y))+'px';
  }
 }
 
