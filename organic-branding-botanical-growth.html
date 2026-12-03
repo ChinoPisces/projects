@@ -418,7 +418,7 @@ function layout(){
 function endpoint(id){while(!visible(id)&&data[id].parent)id=data[id].parent;return id}function woodGeometry(a,b,id){
  if(main.includes(id)){a={x:a.x,y:a.y-oakTrunkHeight}}
  let dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<1)return {a,b,c1:a,c2:b,base:0,tip:0};
- let d=depth(id),base=(d===1?34:d===2?13:3.5),tip=(d===1?12:d===2?3.5:1.0);base*=Math.min(1,len/80);
+ let d=depth(id),base=(d===1?34:d===2?13:3.5),tip=(d===1?12:d===2?3.5:1.0);base*=Math.min(1,len/80);if(main.includes(id)){const maturity=stage===2?.48:stage===3?.70:1;base*=maturity;tip*=maturity;}
  let arch=Math.min(140,Math.max(24,Math.abs(dx)*.28+Math.abs(dy)*.14));
  let lift=dy<0?-arch:arch*.45;
  let sgn=dx===0?0:(dx>0?1:-1);
@@ -650,7 +650,7 @@ function updateBotanical(){
  for(const [id,group] of foliageGroups){
   if(!visible(id)){group.remove();foliageGroups.delete(id)}
  }
- active.filter(id=>depth(id)===3||depth(id)===2).forEach((id,order)=>{
+ active.filter(id=>depth(id)===3||depth(id)===2||main.includes(id)).forEach((id,order)=>{
   const b=positions[id],a=positions[data[id].parent],anchor=foliageAnchor(id);
   let group=foliageGroups.get(id);
   if(group){group.setAttribute('transform',`translate(${anchor.x},${anchor.y})`);return}
@@ -658,11 +658,11 @@ function updateBotanical(){
   let seed=[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);
   const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
   // Small terminal shoots diverge irregularly; bare scaffold limbs bear no leaves.
-  const secondary=depth(id)===2;
+  const secondary=depth(id)===2,young=main.includes(id);
   const halfWidth=els[id].offsetWidth/2+10;
   let leafIndex=0;
 
-  const shootCount=secondary?7+Math.floor(random()*3):7;
+  const shootCount=young?3:secondary?7+Math.floor(random()*3):7;
   for(let shoot=0;shoot<shootCount;shoot++){
    const shootGroup=document.createElementNS(NS,'g');shootGroup.classList.add('leaf-shoot');shootGroup.dataset.branchT=String(secondary?.16+(shoot+.18+random()*.64)/shootCount*.66:.40+(shoot+.15+random()*.6)/shootCount*.49);group.append(shootGroup);
    const side=shoot%2?1:-1;
@@ -671,13 +671,13 @@ function updateBotanical(){
    const baseAngle=Math.atan2(tangent.vy,tangent.vx)+side*(.55+random()*.85);
    const sx=0,sy=0;
    const shoulder=/^(motion|identity)(_|$)/.test(id);
-   const length=((secondary?32:34)+random()*(secondary?43:36))*(shoulder?1.2:1)*.84;
+   const length=(young?22+random()*16:((secondary?32:34)+random()*(secondary?43:36))*(shoulder?1.2:1))*.84;
    let ex=sx+Math.cos(baseAngle)*length,ey=sy+Math.sin(baseAngle)*length;
    ({ex,ey}=shapeOakShoot(id,secondary,+shootGroup.dataset.branchT,sx,sy,ex,ey));
    const stemLength=Math.hypot(ex-sx,ey-sy)||1,bend=Math.min(4,stemLength*.08);
    const shootDelay=100+(order%6)*35+shoot*45;
    const cx=sx+(ex-sx)*.45-(ey-sy)/stemLength*bend,cy=sy+(ey-sy)*.45+(ex-sx)/stemLength*bend;const twig=document.createElementNS(NS,'path');twig.setAttribute('d',`M${sx},${sy}Q${cx},${cy} ${ex},${ey}`);twig.setAttribute('fill','none');twig.setAttribute('stroke','#686446');twig.setAttribute('stroke-width','1.1');twig.setAttribute('pathLength','1');twig.style.strokeDasharray='1';twig.style.animation=`twig-extend 500ms ease-out ${shootDelay}ms both`;twig.style.setProperty('--twig-regrow-delay',String((order*43+shoot*95)%950)+'ms');shootGroup.append(twig);
-   if(!secondary&&(shoot===1||shoot===3)){
+   if(!young&&!secondary&&(shoot===1||shoot===3)){
     const cluster=document.createElementNS(NS,'g');cluster.classList.add('oak-fruit');cluster.dataset.branchT=shootGroup.dataset.branchT;const fruitAnchor=document.createElementNS(NS,'g');fruitAnchor.setAttribute('transform',`translate(${ex} ${ey})`);cluster.append(fruitAnchor);
     const count=random()<.65?2:1;
     for(let nut=0;nut<count;nut++){
@@ -689,7 +689,7 @@ function updateBotanical(){
     group.append(cluster);
    }
 
-   const budCount=secondary?6+Math.floor(random()*3):6;
+   const budCount=young?3:secondary?6+Math.floor(random()*3):6;
    for(let bud=0;bud<budCount;bud++){
     const t=.07+(bud+.15+random()*.6)/budCount*.88,px=(1-t)*(1-t)*sx+2*(1-t)*t*cx+t*t*ex,py=(1-t)*(1-t)*sy+2*(1-t)*t*cy+t*t*ey;
     const angle=baseAngle*180/Math.PI+90+(bud%2?1:-1)*(65+random()*40);
