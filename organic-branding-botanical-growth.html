@@ -648,7 +648,7 @@ function updateBotanical(){
    const baseAngle=Math.atan2(tangent.vy,tangent.vx)+side*(.55+random()*.85);
    const sx=0,sy=0;
    const shoulder=/^(motion|identity)(_|$)/.test(id);
-   const length=((secondary?32:34)+random()*(secondary?43:36))*(shoulder?1.2:1);
+   const length=((secondary?32:34)+random()*(secondary?43:36))*(shoulder?1.2:1)*.84;
    let ex=sx+Math.cos(baseAngle)*length,ey=sy+Math.sin(baseAngle)*length;
    ({ex,ey}=shapeOakShoot(id,secondary,+shootGroup.dataset.branchT,sx,sy,ex,ey));
    const stemLength=Math.hypot(ex-sx,ey-sy)||1,bend=Math.min(4,stemLength*.08);
