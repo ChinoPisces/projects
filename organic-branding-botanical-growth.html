@@ -390,7 +390,7 @@ function layout(){
  Object.entries(rootPos).forEach(([id,xy])=>{positions[id]=pt(...xy)});
  Object.entries(rootKids).forEach(([parent,arr])=>{data[parent].children.forEach((id,idx)=>positions[id]=pt(...arr[idx]))});
  // Preserve root cluster geometry while keeping the lowest label inside the soil.
- const rootInset=28; roots.forEach(id=>{positions[id].y-=rootInset; data[id].children.forEach(k=>{positions[k].y-=rootInset})});arrangePortraitTree();roundOakCrown();arrangeReferenceRoots();arrangeDistinctEndClusters();insetVoiceAndExperience();lowerMotionAndIdentity();spacePanelsWithinClusters();applyLatestDesktopGuide();lowerCommunicationAndDigital();if(!$('world').classList.contains('mobile-world'))positions.visuals.y-=100;for(const id of ["strategy_2","values_0"]){positions[id].y+=$("world").clientHeight*.014;}
+ const rootInset=28; roots.forEach(id=>{positions[id].y-=rootInset; data[id].children.forEach(k=>{positions[k].y-=rootInset})});arrangePortraitTree();roundOakCrown();arrangeReferenceRoots();arrangeDistinctEndClusters();insetVoiceAndExperience();lowerMotionAndIdentity();spacePanelsWithinClusters();applyLatestDesktopGuide();lowerCommunicationAndDigital();if(!$('world').classList.contains('mobile-world'))positions.visuals.y-=100;for(const id of ["strategy_2","values_0"]){positions[id].y+=Math.max(32,$("world").clientHeight*.034);}
 }
 function endpoint(id){while(!visible(id)&&data[id].parent)id=data[id].parent;return id}function woodGeometry(a,b,id){
  if(main.includes(id)){a={x:a.x,y:a.y-oakTrunkHeight}}
