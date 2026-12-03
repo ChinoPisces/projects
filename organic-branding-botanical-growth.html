@@ -914,7 +914,8 @@ function updateLimbBark(){
   const root=roots.includes(id)||roots.includes(data[id].parent),g=woodGeometry(a,b,id);
   const hash=[...id].reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,17),phase=(hash%97)*.09;
   [...entry.group.children].forEach((line,i,all)=>{
-   const pts=[],start=.035+(i%3)*.045,end=.91-(i%4)*.045,side=(i/(all.length-1||1)-.5)*1.65;
+   const majorFork=main.includes(id)||roots.includes(id);
+   const pts=[],start=(majorFork?.17:.045)+(i%3)*.045+(hash%7)*.004,end=.91-(i%4)*.045,side=(i/(all.length-1||1)-.5)*1.65;
    for(let j=0;j<=22;j++){
     const t=start+(end-start)*j/22,p=root?gnarledRootPoint(a,b,id,t):gnarledBranchPoint(a,b,id,t,g),m=Math.hypot(p.vx,p.vy)||1;
     const radius=p.tip+(p.base-p.tip)*Math.pow(1-t,root?1.1:1.5);
@@ -923,6 +924,7 @@ function updateLimbBark(){
     pts.push((p.x-p.vy/m*off).toFixed(2)+','+(p.y+p.vx/m*off).toFixed(2));
    }
    line.setAttribute('d','M'+pts.join('L'));
+   line.setAttribute('stroke-opacity',majorFork?(i%3===0?'.15':'.23'):(i%3===0?'.24':'.30'));
    line.setAttribute('stroke-dasharray',(8+(hash+i)%17)+' '+(3+i%4)+' '+(4+i%7)+' '+(2+i%3));
   });
  }
