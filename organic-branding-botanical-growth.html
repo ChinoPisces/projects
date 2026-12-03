@@ -339,6 +339,10 @@ svg#svg{filter:saturate(.82)}
 .growth-figure[hidden]{display:none}
 .figure-caption.sky,.figure-caption.earth{display:none!important}
 @media(max-width:760px){.growth-figure{width:200px;max-width:none;font-size:13px}.growth-figure strong{font-size:20px}}
+
+#stages button.timed-step{position:relative;isolation:isolate;overflow:hidden;background:#f4efdf!important;color:#3d402b!important}
+#stages button.timed-step::before{content:'';position:absolute;z-index:-1;left:0;right:0;bottom:0;height:100%;background:#87966b;transform:scaleY(0);transform-origin:bottom;animation:stage-time-fill var(--step-duration) linear forwards}
+@keyframes stage-time-fill{to{transform:scaleY(1)}}
 </style></head><body><div id="intro"><div class="intro-seed"><svg viewBox="0 0 88 104" aria-hidden="true"><defs><linearGradient id="intro-acorn-nut"><stop stop-color="#7d512c"/><stop offset=".32" stop-color="#d2b57e"/><stop offset=".65" stop-color="#b98f53"/><stop offset="1" stop-color="#76502e"/></linearGradient><linearGradient id="intro-acorn-cap" x2=".7" y2="1"><stop stop-color="#b0a378"/><stop offset="1" stop-color="#665d3e"/></linearGradient><pattern id="intro-acorn-scales" width="9" height="7" patternUnits="userSpaceOnUse"><path d="M-2 0Q2.5 6 7 0M2.5 7Q7 13 11.5 7" fill="none" stroke="#584f36" stroke-width=".8"/></pattern></defs><path d="M43 23Q38 13 46 6" fill="none" stroke="#69583d" stroke-width="4" stroke-linecap="round"/><path d="M21 43C17 61 24 85 40 94L44 99 48 94C65 85 72 61 67 43Z" fill="url(#intro-acorn-nut)" stroke="#785333" stroke-width="1.2"/><path d="M28 53Q25 73 37 84" fill="none" stroke="#edd5a4" stroke-width="2.5" opacity=".65"/><path d="M17 48C15 30 25 21 44 21S73 30 71 48Q44 59 17 48Z" fill="url(#intro-acorn-cap)" stroke="#62573b" stroke-width="1.4"/><path d="M17 48C15 30 25 21 44 21S73 30 71 48Q44 59 17 48Z" fill="url(#intro-acorn-scales)" opacity=".65"/><path d="M18 48Q44 59 70 48" fill="none" stroke="#62563b" stroke-width="1.5"/></svg></div><h1 class="intro-title">A Visual Guide to<br><em>Organic Branding</em></h1><p class="intro-sub">Your logo is the seed of a living creative identity. Explore the roots, branches and connections that give it life.</p><button class="plant-btn" id="startBtn">Plant the Seed</button></div><main id="scene"><div class="plate-heading">A Visual Guide to Organic Branding<p class="plate-description">Branding is more than just a logo. This guide serves primarily as a visual reference for understanding how a brand’s creative identity comes together. In this context, the logo is the seed from which all visual elements spring.</p></div><div class="viewport" id="viewport"><div class="world" id="world"><div class="sun"></div><div class="zone-label sky figure-caption"><strong>Fig. 1: Canopy</strong><span>The visible expression of a brand: its voice, imagery, motion and digital experiences. Each branch shares the same identity, while leaves carry it into the world.</span></div><div class="zone-label earth figure-caption"><strong>Fig. 2: Soil &amp; Roots</strong><span>Strategy, architecture and values anchor the brand. The surrounding market, culture and audience form the soil that shapes and nourishes its growth.</span></div><svg id="svg" aria-hidden="true"><defs><linearGradient id="bark" gradientUnits="userSpaceOnUse" x1="0" y1="900" x2="0" y2="0"><stop stop-color="#6d573d"/><stop offset=".55" stop-color="#463a2b"/><stop offset="1" stop-color="#7d8057"/></linearGradient><linearGradient id="rootBark"><stop stop-color="#6e553c"/><stop offset="1" stop-color="#6e553c"/></linearGradient><linearGradient id="twig" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#675c40"/><stop offset="1" stop-color="#727d54"/></linearGradient><linearGradient id="acorn-nut-wash" x1="0" x2="1"><stop stop-color="#835a33"/><stop offset=".35" stop-color="#c5a26b"/><stop offset=".62" stop-color="#b18a54"/><stop offset="1" stop-color="#765331"/></linearGradient><linearGradient id="acorn-cap-wash" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#a49a72"/><stop offset="1" stop-color="#6d6748"/></linearGradient><pattern id="acorn-cap-scales" width="4" height="3.5" patternUnits="userSpaceOnUse"><path d="M-1 0Q1 3 3 0M1 3.5Q3 6.5 5 3.5" fill="none" stroke="#524d35" stroke-width=".5"/></pattern><filter id="wood-etch"><feTurbulence type="fractalNoise" baseFrequency=".045 .55" numOctaves="3" seed="8" result="grain"/><feDisplacementMap in="SourceGraphic" in2="grain" scale="2.8" xChannelSelector="R" yChannelSelector="G"/></filter><linearGradient id="leaf-wash" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c9c48c"/><stop offset=".48" stop-color="#9bA16b"/><stop offset="1" stop-color="#596748"/></linearGradient> </defs><g id="edges"><path id="trunk" fill="url(#bark)" opacity="0"/></g><g id="botanical-foliage"></g><g id="bark-lines"></g><g id="pollen"></g></svg><div id="nodes"></div><div class="environment" id="environment"></div><div class="hint">Select a branch to grow or retract · select any leaf for details · scroll to explore</div></div></div><div class="controls"><button id="all">Expand all</button><button id="collapse">Collapse all</button><button id="poll" aria-pressed="false">Cross-pollination</button><button id="reset">Restart</button></div><nav class="stage" id="stages" aria-label="Growth stages"><span class="label">GROWTH</span></nav><aside class="detail" id="detail" aria-label="Element details" inert><button class="close" id="close" aria-label="Close details">×</button><div class="eyebrow" id="tag"></div><h2 id="title"></h2><p id="desc"></p><ul id="items"></ul><button id="grow">Expand branch</button></aside><div class="sr" aria-live="polite" id="live"></div></main><script>
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg', reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const data={};function add(id,name,parent,desc,items=[],color){data[id]={id,name,parent,desc,items,color,children:[]};if(parent)data[parent].children.push(id);return id}
@@ -931,7 +935,7 @@ function queueClose(){clearTimeout(tipTimer);tipTimer=setTimeout(closeDetail,170
 function bindTip(b,id){b.setAttribute('aria-describedby','detail');b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')openDetail(id,b)});b.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')queueClose()});b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))openDetail(id,b)});b.addEventListener('blur',queueClose)}
 $('detail').addEventListener('pointerenter',()=>clearTimeout(tipTimer));$('detail').addEventListener('pointerleave',queueClose);$('viewport').addEventListener('scroll',placeTip);window.addEventListener('resize',placeTip);document.addEventListener('pointerdown',e=>{if(!e.target.closest('#detail,.tree-node,.environment'))closeDetail()});
 $('grow').onclick=()=>toggle(selected);$('close').onclick=closeDetail;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
-const stages=['Seed','Roots','Branches','Canopy','Full growth'];function setStage(i){stopGuidedGrowth();clearTimeout(plantTimer);planting=false;stage=i;expanded.clear();if(i>=1)expanded.add('seed');if(i>=3){main.forEach(x=>expanded.add(x));roots.forEach(x=>expanded.add(x));}if(i>=4)Object.values(data).filter(n=>!n.environment&&n.children.length).forEach(n=>expanded.add(n.id));render()};stages.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>setStage(i);$('stages').append(b)});
+const stages=['Seed','Roots','Branches','Canopy','Full growth'];function setStage(i){stopGuidedGrowth();clearTimeout(plantTimer);planting=false;stage=i;expanded.clear();if(i>=1)expanded.add('seed');if(i>=3){main.forEach(x=>expanded.add(x));roots.forEach(x=>expanded.add(x));}if(i>=4)Object.values(data).filter(n=>!n.environment&&n.children.length).forEach(n=>expanded.add(n.id));render();startStepFill(i,i===2?10000:8000)};stages.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>setStage(i);$('stages').append(b)});
 // Roots and branches share the seed; the guided roots stage filters only the upper limbs.
 const baseVisible=visible;visible=function(id){if(id==='seed')return true;if(stage===1&&main.includes(id))return false;return baseVisible(id)};
 $('all').onclick=()=>{setStage(1);beginGuidedGrowth();};$('collapse').onclick=()=>setStage(0);$('poll').onclick=()=>{poll=!poll;$('poll').setAttribute('aria-pressed',String(poll));highlight();drawPollen()};$('reset').onclick=()=>{clearTimeout(plantTimer);planting=false;closeDetail();poll=false;clearPollen();$('poll').setAttribute('aria-pressed','false');setStage(0);$('intro').classList.remove('gone');$('scene').classList.remove('active');started=false};const originalSeed=document.querySelector('.intro-seed');
@@ -1034,17 +1038,23 @@ if(data.fruit){data.fruit.name='Acorns';data.fruit.desc='Acorns are the fruit of
 
 
 const growthFigures=new Map(),guidedTimers=[];
-function stopGuidedGrowth(){guidedTimers.splice(0).forEach(clearTimeout);}
+function stopGuidedGrowth(){guidedTimers.splice(0).forEach(clearTimeout);document.querySelectorAll('#stages button').forEach(b=>{b.classList.remove('timed-step');b.style.removeProperty('--step-duration');});}
+function startStepFill(i,duration){
+ const b=$('stages').querySelectorAll('button')[i];if(!b||i<1)return;
+ b.classList.remove('timed-step');void b.offsetWidth;
+ b.style.setProperty('--step-duration',duration+'ms');b.classList.add('timed-step');
+ b.title=stages[i]+' · '+duration/1000+' seconds';
+}
 function beginGuidedGrowth(){
  stopGuidedGrowth();
- const next=(value,delay)=>guidedTimers.push(setTimeout(()=>{setStage(value);if(value===2)next(3,3500);else if(value===3)next(4,3500);},delay));
- next(2,3000);
+ const next=(value,delay)=>guidedTimers.push(setTimeout(()=>{setStage(value);if(value===2)next(3,10000);else if(value===3)next(4,8000);},delay));
+ next(2,8000);
 }
 const growthFigureCopy=[
  ['roots','Fig. 1: Roots','Strong roots give a brand a solid foundation. Strategy, architecture and values anchor every decision.'],
- ['communication','Fig. 2: Communication','How the brand speaks: a clear voice, purposeful messaging and consistent content bring its identity to life.'],
- ['visuals','Fig. 3: Visuals','How the brand looks and moves: imagery, identity and motion create a recognizable visual language.'],
- ['digital','Fig. 4: Digital','How the brand works online: thoughtful experiences, interactions and interfaces make its identity tangible.'],
+ ['communication','Fig. 2','How the brand speaks: a clear voice, purposeful messaging and consistent content bring its identity to life.'],
+ ['visuals','Fig. 3','How the brand looks and moves: imagery, identity and motion create a recognizable visual language.'],
+ ['digital','Fig. 4','How the brand works online: thoughtful experiences, interactions and interfaces make its identity tangible.'],
  ['deep','Fig. 5: Deeper Roots','As a brand grows, deeper research, clearer relationships and shared principles enrich the whole tree.'],
  ['canopy','Fig. 6: Canopy','The visible expression of a brand: its voice, imagery, motion and digital experiences. Each branch shares the same identity, while leaves carry it into the world.']
 ];
@@ -1059,7 +1069,7 @@ function syncGrowthFigures(){
   if(!on){el.hidden=true;clearInterval(el.typeTimer);clearTimeout(el.hideTimer);el.wasShown=false;continue;}
   el.hidden=false;
   if(!el.wasShown){el.wasShown=true;const text=title+'\n'+copy;let i=0;clearInterval(el.typeTimer);
-   const tick=()=>{i=Math.min(text.length,i+3);el.querySelector('strong').textContent=text.slice(0,Math.min(i,title.length));el.querySelector('span').textContent=i>title.length?copy.slice(0,i-title.length-1):'';if(i>=text.length){clearInterval(el.typeTimer);positionGrowthFigures();if(id==='canopy'){clearTimeout(el.hideTimer);el.hideTimer=setTimeout(()=>{el.hidden=true;},4500);}}};
+   const tick=()=>{i=Math.min(text.length,i+3);el.querySelector('strong').textContent=text.slice(0,Math.min(i,title.length));el.querySelector('span').textContent=i>title.length?copy.slice(0,i-title.length-1):'';if(i>=text.length){clearInterval(el.typeTimer);positionGrowthFigures();if(id==='canopy'){clearTimeout(el.hideTimer);el.hideTimer=setTimeout(()=>{el.hidden=true;},8000);}}};
    if(reduced.matches){i=text.length;tick();}else{el.typeTimer=setInterval(tick,20);tick();}
   }
  }
@@ -1083,7 +1093,7 @@ function positionGrowthFigures(){
 
   if(main.includes(id)){
    const panel=els[id],p=positions[id];
-   el.style.left=Math.max(12,Math.min(w-cw-12,p.x-cw/2))+'px';
+   el.style.left=Math.max(12,Math.min(w-cw-12,p.x-cw/2+(id==='communication'?-48:id==='digital'?48:0)))+'px';
    el.style.top=Math.max(12,p.y-panel.offsetHeight/2-ch-18)+'px';
    continue;
   }
