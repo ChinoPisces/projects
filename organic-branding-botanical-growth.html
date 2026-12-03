@@ -887,7 +887,40 @@ function arrangeReferenceRoots(){
  }
 }
 
-function render(){syncGrowthFigures();const instantLayout=oakResizing;oakResizing=false;beginOakGrowth();clearPollen();$("world").classList.toggle("deep-growth",Object.values(data).some(n=>!n.environment&&depth(n.id)===2&&expanded.has(n.id)));layout();const seed=positions.seed;const trunk=$("trunk");trunk.setAttribute("d",`M${seed.x-23},${seed.y+8} Q${seed.x-13},${seed.y-28} ${seed.x-12},${seed.y-64} L${seed.x+12},${seed.y-64} Q${seed.x+14},${seed.y-27} ${seed.x+23},${seed.y+8}Z`);trunk.style.opacity=0;trunk.style.transition="opacity .5s";const target={};Object.keys(els).forEach(id=>{let v=visible(id), el=els[id],p=positions[endpoint(id)];target[id]=p;el.classList.toggle('visible',v);el.inert=!v;el.setAttribute('aria-hidden',String(!v));let t=el.querySelector('button');if(data[id].children.length){t.setAttribute('aria-expanded',String(expanded.has(id)));t.setAttribute('aria-label',data[id].name+'; '+(expanded.has(id)?'collapse':'expand')+' and view details')}if(id==='seed'&&stage===1)t.setAttribute('aria-label','Grow trunk and branches');if(paths[id])paths[id].classList.toggle('hidden',!v)});cancelAnimationFrame(raf);let from={};Object.keys(target).forEach(id=>from[id]=previous[id]||target[id]);let start=performance.now();function frame(now){let t=(reduced.matches||instantLayout)?1:Math.min(1,(now-start)/650),e=1-Math.pow(1-t,3);Object.keys(target).forEach(id=>{previous[id]={x:from[id].x+(target[id].x-from[id].x)*e,y:from[id].y+(target[id].y-from[id].y)*e};els[id].style.left=previous[id].x+"px";els[id].style.top=previous[id].y+"px";});updateOakTrunk(e);Object.keys(paths).forEach(id=>paths[id].setAttribute('d',curve(previous[data[id].parent],previous[id],id)));positionFoliage();positionRootlets();if(t<1)raf=requestAnimationFrame(frame);else{finishOakGrowth();drawPollen();}placeTip()}raf=requestAnimationFrame(frame);updateBotanical();document.querySelectorAll('#stages button').forEach((b,i)=>b.classList.toggle('active',i===stage));highlight();$('live').textContent='Tree updated. '+Object.keys(els).filter(visible).length+' elements visible.';if(selected){if(!data[selected].environment&&!visible(selected))closeDetail();else{updateGrow();placeTip()}}}
+
+const limbBarkGroups=new Map();
+function updateLimbBark(){
+ const svg=$('svg'),defs=svg.querySelector('defs');
+ let layer=$('limb-bark-detail');if(!layer){layer=document.createElementNS(NS,'g');layer.id='limb-bark-detail';layer.setAttribute('pointer-events','none');$('edges').after(layer);}
+ for(const [id,edge] of Object.entries(paths)){
+  let entry=limbBarkGroups.get(id);
+  if(!entry){
+   const clip=document.createElementNS(NS,'clipPath'),mask=document.createElementNS(NS,'path'),group=document.createElementNS(NS,'g');clip.id='limb-bark-clip-'+id;clip.setAttribute('clipPathUnits','userSpaceOnUse');clip.append(mask);defs.append(clip);group.setAttribute('clip-path','url(#'+clip.id+')');layer.append(group);
+   const count=depth(id)===1?9:depth(id)===2?5:2;
+   for(let i=0;i<count;i++){const line=document.createElementNS(NS,'path');line.setAttribute('fill','none');line.setAttribute('stroke',i%3===0?'#c6b18b':'#30291f');line.setAttribute('stroke-opacity',i%3===0?'.24':'.30');line.setAttribute('stroke-width',depth(id)===1?(i%3===0?'.7':'1.0'):depth(id)===2?'.55':'.32');line.setAttribute('stroke-linecap','round');group.append(line);}
+   entry={group,mask};limbBarkGroups.set(id,entry);
+  }
+  entry.group.style.display=visible(id)?'':'none';if(!visible(id))continue;
+  entry.mask.setAttribute('d',edge.getAttribute('d')||'');entry.group.removeAttribute('transform');
+  const a=motionPoint(data[id].parent),b=motionPoint(id);if(!a||!b)continue;
+  const root=roots.includes(id)||roots.includes(data[id].parent),g=woodGeometry(a,b,id);
+  const hash=[...id].reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,17),phase=(hash%97)*.09;
+  [...entry.group.children].forEach((line,i,all)=>{
+   const pts=[],start=.035+(i%3)*.045,end=.91-(i%4)*.045,side=(i/(all.length-1||1)-.5)*1.65;
+   for(let j=0;j<=22;j++){
+    const t=start+(end-start)*j/22,p=root?gnarledRootPoint(a,b,id,t):gnarledBranchPoint(a,b,id,t,g),m=Math.hypot(p.vx,p.vy)||1;
+    const radius=p.tip+(p.base-p.tip)*Math.pow(1-t,root?1.1:1.5);
+    const knot=Math.exp(-Math.pow((t-(.28+(hash%17)*.02))/.08,2));
+    const off=radius*(side+Math.sin(t*19+i+phase)*.055+Math.sign(side||1)*knot*.15);
+    pts.push((p.x-p.vy/m*off).toFixed(2)+','+(p.y+p.vx/m*off).toFixed(2));
+   }
+   line.setAttribute('d','M'+pts.join('L'));
+   line.setAttribute('stroke-dasharray',(8+(hash+i)%17)+' '+(3+i%4)+' '+(4+i%7)+' '+(2+i%3));
+  });
+ }
+}
+
+function render(){syncGrowthFigures();const instantLayout=oakResizing;oakResizing=false;beginOakGrowth();clearPollen();$("world").classList.toggle("deep-growth",Object.values(data).some(n=>!n.environment&&depth(n.id)===2&&expanded.has(n.id)));layout();const seed=positions.seed;const trunk=$("trunk");trunk.setAttribute("d",`M${seed.x-23},${seed.y+8} Q${seed.x-13},${seed.y-28} ${seed.x-12},${seed.y-64} L${seed.x+12},${seed.y-64} Q${seed.x+14},${seed.y-27} ${seed.x+23},${seed.y+8}Z`);trunk.style.opacity=0;trunk.style.transition="opacity .5s";const target={};Object.keys(els).forEach(id=>{let v=visible(id), el=els[id],p=positions[endpoint(id)];target[id]=p;el.classList.toggle('visible',v);el.inert=!v;el.setAttribute('aria-hidden',String(!v));let t=el.querySelector('button');if(data[id].children.length){t.setAttribute('aria-expanded',String(expanded.has(id)));t.setAttribute('aria-label',data[id].name+'; '+(expanded.has(id)?'collapse':'expand')+' and view details')}if(id==='seed'&&stage===1)t.setAttribute('aria-label','Grow trunk and branches');if(paths[id])paths[id].classList.toggle('hidden',!v)});cancelAnimationFrame(raf);let from={};Object.keys(target).forEach(id=>from[id]=previous[id]||target[id]);let start=performance.now();function frame(now){let t=(reduced.matches||instantLayout)?1:Math.min(1,(now-start)/650),e=1-Math.pow(1-t,3);Object.keys(target).forEach(id=>{previous[id]={x:from[id].x+(target[id].x-from[id].x)*e,y:from[id].y+(target[id].y-from[id].y)*e};els[id].style.left=previous[id].x+"px";els[id].style.top=previous[id].y+"px";});updateOakTrunk(e);Object.keys(paths).forEach(id=>paths[id].setAttribute('d',curve(previous[data[id].parent],previous[id],id)));positionFoliage();positionRootlets();updateLimbBark();if(t<1)raf=requestAnimationFrame(frame);else{finishOakGrowth();drawPollen();}placeTip()}raf=requestAnimationFrame(frame);updateBotanical();document.querySelectorAll('#stages button').forEach((b,i)=>b.classList.toggle('active',i===stage));highlight();$('live').textContent='Tree updated. '+Object.keys(els).filter(visible).length+' elements visible.';if(selected){if(!data[selected].environment&&!visible(selected))closeDetail();else{updateGrow();placeTip()}}}
 function relations(id){return links.filter(l=>l[0]===id||l[1]===id).map(l=>({id:l[0]===id?l[1]:l[0],label:l[2]}))}function highlight(){Object.entries(els).forEach(([id,el])=>{el.classList.toggle('selected',id===selected);el.classList.remove('related')})}
 let pollenTimer=0;
 function clearPollen(){clearTimeout(pollenTimer);$('pollen').replaceChildren()}
@@ -961,7 +994,7 @@ const breezeSprings=new Map();let breezePointer=null,breezeLast=0,oakGrowing=fal
 function motionPoint(id){return previous[id]||positions[id]}
 function applyBreezeMatrix(m,p){return {x:m[0]*p.x+m[2]*p.y+m[4],y:m[1]*p.x+m[3]*p.y+m[5]}}
 function composeBreezeMatrices(a,b){return [a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]]}
-function beginOakGrowth(){oakTrunkFrom=oakTrunkHeight;oakGrowing=true;breezePointer=null;breezeSprings.clear();for(const id of Object.keys(paths)){paths[id].removeAttribute('transform');els[id].style.translate='0px 0px'}}
+function beginOakGrowth(){oakTrunkFrom=oakTrunkHeight;oakGrowing=true;breezePointer=null;breezeSprings.clear();for(const id of Object.keys(paths)){paths[id].removeAttribute('transform');limbBarkGroups.get(id)?.group.removeAttribute('transform');els[id].style.translate='0px 0px'}}
 function finishOakGrowth(){oakGrowing=false;breezeLast=0}
 $('world').addEventListener('pointermove',event=>{if(event.pointerType==='touch'){breezePointer=null;return}const world=$('world'),r=world.getBoundingClientRect(),scale=r.width/world.clientWidth||1;breezePointer={x:(event.clientX-r.left)/scale,y:(event.clientY-r.top)/scale}});
 $('world').addEventListener('pointerleave',()=>{breezePointer=null});window.addEventListener('blur',()=>{breezePointer=null});
@@ -989,7 +1022,7 @@ function oakBreezeFrame(now){
   const rotation=[c,sn,-sn,c,joint.x-c*joint.x+sn*joint.y,joint.y-sn*joint.x-c*joint.y];
   // Parent transform multiplied by a local rotation about the shared joint.
   const m=composeBreezeMatrices(inherited,rotation);matrices[id]=m;
-  const transform=`matrix(${m.join(' ')})`;paths[id].setAttribute('transform',transform);
+  const transform=`matrix(${m.join(' ')})`;paths[id].setAttribute('transform',transform);const bark=limbBarkGroups.get(id);if(bark)bark.group.setAttribute('transform',transform);
   const endpoint=applyBreezeMatrix(m,b);els[id].style.translate=`${endpoint.x-b.x}px ${endpoint.y-b.y}px`;
   const group=foliageGroups.get(id);if(group){const anchor=foliageAnchor(id);group.setAttribute('transform',`${transform} translate(${anchor.x} ${anchor.y})`)}
  }
