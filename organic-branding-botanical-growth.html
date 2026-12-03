@@ -1059,7 +1059,7 @@ function syncGrowthFigures(){
   if(!on){el.hidden=true;clearInterval(el.typeTimer);el.wasShown=false;continue;}
   el.hidden=false;
   if(!el.wasShown){el.wasShown=true;const text=title+'\n'+copy;let i=0;clearInterval(el.typeTimer);
-   const tick=()=>{i=Math.min(text.length,i+3);el.querySelector('strong').textContent=text.slice(0,Math.min(i,title.length));el.querySelector('span').textContent=i>title.length?copy.slice(0,i-title.length-1):'';if(i>=text.length)clearInterval(el.typeTimer);};
+   const tick=()=>{i=Math.min(text.length,i+3);el.querySelector('strong').textContent=text.slice(0,Math.min(i,title.length));el.querySelector('span').textContent=i>title.length?copy.slice(0,i-title.length-1):'';if(i>=text.length){clearInterval(el.typeTimer);positionGrowthFigures();}};
    if(reduced.matches){i=text.length;tick();}else{el.typeTimer=setInterval(tick,20);tick();}
   }
  }
