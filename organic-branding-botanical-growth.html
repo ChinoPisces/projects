@@ -359,8 +359,8 @@ svg#svg{filter:saturate(.82)}
 
 .mobile-title-two-lines{display:none}
 @media(max-width:760px){
- .mobile-header>.plate-heading>.handwritten-title{display:none}
- .mobile-header .mobile-title-two-lines{display:grid;grid-template-columns:1fr 1fr;width:min(100%,340px);margin:0;gap:0 4px}
+ .mobile-header>.plate-heading>.handwritten-title,.intro-title>.handwritten-title{display:none}
+ .mobile-header .mobile-title-two-lines,.intro-title .mobile-title-two-lines{display:grid;grid-template-columns:1fr 1fr;width:min(100%,340px);margin:0;gap:0 4px}
  .mobile-title-two-lines>span{position:relative;display:block;overflow:hidden;aspect-ratio:3.45}
  .mobile-title-two-lines img{position:absolute;left:0;width:100%;height:auto;max-width:none}
 }
