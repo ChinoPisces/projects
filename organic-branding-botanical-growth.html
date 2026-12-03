@@ -1085,7 +1085,7 @@ function positionGrowthFigures(){
  const w=$('world').clientWidth,h=$('world').clientHeight,mobile=$('world').classList.contains('mobile-world');
  for(const [id,el] of growthFigures){if(el.hidden)continue;
   let x,y;
-  if(id==='branching'){const p=positions.visuals;x=p.x-el.offsetWidth/2;y=p.y-els.visuals.offsetHeight/2-el.offsetHeight-30;}
+  if(id==='branching'){const p=positions.visuals;x=p.x-el.offsetWidth/2-w*.08;y=p.y-els.visuals.offsetHeight/2-20;}
   else if(id==='roots'){x=w*.06;y=h*.70;}
   else if(id==='deep'){x=w*.26-24;y=h*.59-12;}
   else if(id==='propagation'){x=w*.70;y=h*.13;}
