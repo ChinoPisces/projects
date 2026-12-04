@@ -735,7 +735,8 @@ function updateBotanical(){
    const shoulder=/^(motion|identity)(_|$)/.test(id);
    const stemPosition=shoot/Math.max(1,shootCount-1);
    const baseToTip=id==='visuals'?3.8-3.25*stemPosition:young?2.65-2.05*stemPosition:1.65-1.05*stemPosition;
-   const length=(young?(id==='visuals'?30+random()*6:22+random()*16):((secondary?32:34)+random()*(secondary?43:36))*(shoulder?1.2:1))*.84*baseToTip;
+   const forkScale=['motion','imagery','identity'].includes(id)?.55:1;
+   const length=(young?(id==='visuals'?30+random()*6:22+random()*16):((secondary?32:34)+random()*(secondary?43:36))*(shoulder?1.2:1))*.84*baseToTip*forkScale;
    let ex=sx+Math.cos(baseAngle)*length,ey=sy+Math.sin(baseAngle)*length;
    ({ex,ey}=shapeOakShoot(id,secondary,+shootGroup.dataset.branchT,sx,sy,ex,ey));
    const stemLength=Math.hypot(ex-sx,ey-sy)||1,bend=Math.min(4,stemLength*.08);
