@@ -852,7 +852,7 @@ function taperedRoot(a,c1,c2,b,width){
  left.push([x-dy/m*r,y+dx/m*r]);right.push([x+dy/m*r,y-dx/m*r]);}
  return 'M'+left.map(p=>p.join(',')).join('L')+'L'+right.reverse().map(p=>p.join(',')).join('L')+'Z';
 }
-function resetOakGrowth(){if(foliageBuildFrame){cancelAnimationFrame(foliageBuildFrame);foliageBuildFrame=0;}for(const g of foliageGroups.values())g.remove();foliageGroups.clear()}
+function resetOakGrowth(){cancelLeafReplay();if(foliageBuildFrame){cancelAnimationFrame(foliageBuildFrame);foliageBuildFrame=0;}for(const g of foliageGroups.values())g.remove();foliageGroups.clear()}
 
 // Shape the foliage envelope, not the user's panel layout.
 function shapeOakShoot(id,secondary,t,sx,sy,ex,ey){
@@ -1162,6 +1162,7 @@ function applyVisualState(id,on){
  if(names[id])$('world').classList.toggle(names[id],id==='soil'||id==='leaves'?!on:on);
  if(!on&&(id==='leaves'||id==='fruit'))$('world').classList.remove(id==='leaves'?'leaf-regrowth':'acorn-regrowth');
  if(id==='leaves'){
+  if(!on)cancelLeafReplay();
   if(!on)applyVisualState('fruit',false);
   if(visualButtons.fruit){visualButtons.fruit.disabled=!on;visualButtons.fruit.removeAttribute('title');}
  }
@@ -1179,6 +1180,8 @@ new MutationObserver(()=>applyVisualState('dna',$('poll').getAttribute('aria-pre
 
 if(visualButtons.dna){$('environment').append(visualButtons.dna);data.dna.name='Photosynthesis';data.dna.desc='Energy and nutrients circulate through the living brand, connecting its roots and creative expression.';}
 
+let leafReplayFrame=0;
+function cancelLeafReplay(){if(leafReplayFrame)cancelAnimationFrame(leafReplayFrame);leafReplayFrame=0;}
 function replayOrganicGrowth(id){
  if(reduced.matches)return;
  if(id==='fruit'){
@@ -1191,14 +1194,33 @@ function replayOrganicGrowth(id){
     {opacity:1,transform:'scale(.23) rotate(-5deg)',offset:.3},
     {opacity:1,transform:'scale(1) rotate(0deg)',offset:1}
    ],{duration:1900,delay:60+(index%11)*85,easing:'cubic-bezier(.2,.5,.25,1)',fill:'both'});
+   const animation=acorn.acornGrowthAnimation;animation.onfinish=()=>{if(acorn.acornGrowthAnimation===animation){animation.cancel();acorn.acornGrowthAnimation=null;}};
   });
  }else {
-  $('botanical-foliage').querySelectorAll('.leaf-shoot').forEach((shoot,shootIndex)=>{
-   const delay=(shootIndex%9)*35;
-   const twig=shoot.querySelector('path');
-   if(twig){if(twig.twigGrowthAnimation)twig.twigGrowthAnimation.cancel();twig.style.animation='none';twig.twigGrowthAnimation=twig.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:500,delay,easing:'ease-out',fill:'both'});}
-   const leaves=shoot.querySelectorAll('.botanical-leaf');leaves.forEach((leaf,budIndex)=>growOakLeaf(leaf,delay+90+budIndex/Math.max(1,leaves.length-1)*350));
-  });
+  cancelLeafReplay();
+  const shoots=Array.from($('botanical-foliage').querySelectorAll('.leaf-shoot'));
+  shoots.forEach(shoot=>{shoot.style.visibility='hidden';});
+  let index=0;
+  function batch(){
+   if(!visualStates.leaves){cancelLeafReplay();return;}
+   const start=performance.now();let count=0;
+   while(index<shoots.length&&count<4&&(count===0||performance.now()-start<3)){
+    const shoot=shoots[index++];if(!shoot.isConnected)continue;
+    const delay=(index%3)*25,twig=shoot.querySelector('path');
+    if(twig){
+     if(twig.twigGrowthAnimation)twig.twigGrowthAnimation.cancel();
+     twig.style.animation='none';
+     const animation=twig.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:500,delay,easing:'ease-out',fill:'both'});
+     twig.twigGrowthAnimation=animation;
+     animation.onfinish=()=>{if(twig.twigGrowthAnimation===animation){twig.style.strokeDashoffset='0';animation.cancel();twig.twigGrowthAnimation=null;}};
+    }
+    const leaves=shoot.querySelectorAll('.botanical-leaf');
+    leaves.forEach((leaf,budIndex)=>growOakLeaf(leaf,delay+90+budIndex/Math.max(1,leaves.length-1)*350));
+    shoot.style.visibility='';count++;
+   }
+   leafReplayFrame=index<shoots.length?requestAnimationFrame(batch):0;
+  }
+  leafReplayFrame=requestAnimationFrame(batch);
  }
 
 }
