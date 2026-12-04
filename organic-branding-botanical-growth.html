@@ -702,7 +702,7 @@ let leafReplayFrame=0,canopyWaveStart=0;
 function synchronizedClusterGrowth(){return stage===4||stage===5;}
 function scheduleShootGrowth(){
  if(synchronizedClusterGrowth()&&foliageBuildFrame)return;
- if(!leafReplayFrame&&shootGrowthQueue.length&&activeShootGrowth.size<72)leafReplayFrame=requestAnimationFrame(pumpShootGrowth);
+ if(!leafReplayFrame&&shootGrowthQueue.length&&activeShootGrowth.size<(stage===4?256:72))leafReplayFrame=requestAnimationFrame(pumpShootGrowth);
 }
 function queueOakShoot(shoot,delay=0){
  let inner=shoot.querySelector('.shoot-growth');
@@ -727,12 +727,12 @@ function prepareClusterWave(){
  };
  // Every cluster shares the same start and finish, independent of build order.
  const largest=Math.max(...[...clusters.values()].map(items=>items.length));
- const span=stage===4?850:Math.max(1800,(largest-1)*360);
+ const span=stage===4?0:Math.max(1000,(largest-1)*250);
  for(const items of clusters.values()){
   items.sort((a,b)=>stage===5?height(b)-height(a)||along(a)-along(b):along(a)-along(b));
-  items.forEach((item,index)=>{item.due=index/Math.max(1,items.length-1)*span;});
+  items.forEach((item,index)=>{item.rank=index;item.due=index/Math.max(1,items.length-1)*span;});
  }
- shootGrowthQueue.sort((a,b)=>a.due-b.due||a.shoot.dataset.branchId.localeCompare(b.shoot.dataset.branchId));
+ shootGrowthQueue.sort((a,b)=>a.due-b.due||(stage===4?a.rank-b.rank:0)||a.shoot.dataset.branchId.localeCompare(b.shoot.dataset.branchId));
  canopyWaveStart=performance.now();
 }
 function stemGrowthFrames(){
@@ -750,10 +750,11 @@ function pumpShootGrowth(){
  leafReplayFrame=0;
  if(synchronizedClusterGrowth()){if(foliageBuildFrame)return;if(!canopyWaveStart)prepareClusterWave();}
  const start=performance.now();let count=0;
- while(shootGrowthQueue.length&&activeShootGrowth.size<72&&count<(synchronizedClusterGrowth()?6:3)&&(count===0||performance.now()-start<3)){
+ while(shootGrowthQueue.length&&activeShootGrowth.size<(stage===4?256:72)&&count<(stage===4?256:stage===5?6:3)&&(stage===4||count===0||performance.now()-start<3)){
   if(synchronizedClusterGrowth()&&performance.now()-canopyWaveStart<shootGrowthQueue[0].due)break;
   const {shoot,inner,delay}=shootGrowthQueue.shift();if(!shoot.isConnected)continue;
-  const animation=inner.animate(stemGrowthFrames(),{duration:stage===5?350:700,delay:synchronizedClusterGrowth()?0:delay,easing:'cubic-bezier(.25,.46,.45,.94)',fill:'both'});
+  const animation=inner.animate(stemGrowthFrames(),{duration:stage===5?250:700,delay:synchronizedClusterGrowth()?0:delay,easing:'cubic-bezier(.25,.46,.45,.94)',fill:'both'});
+  if(stage===4)animation.startTime=canopyWaveStart;
   const entry={shoot,animation};activeShootGrowth.add(entry);shoot.style.visibility='';count++;
   animation.onfinish=()=>{if(activeShootGrowth.delete(entry)){animation.cancel();scheduleShootGrowth();}};
  }
@@ -861,7 +862,7 @@ function updateBotanical(){
  const job=buildFoliage();
  function batch(){
   const start=performance.now();let done=false,count=0;
-  do{const next=job.next();done=next.done;if(done)break;count++;}while(count<4&&performance.now()-start<3);
+  do{const next=job.next();done=next.done;if(done)break;count++;}while(count<(synchronizedClusterGrowth()?8:4)&&performance.now()-start<3);
   positionFoliage();
   if(!done)foliageBuildFrame=requestAnimationFrame(batch);else{foliageBuildFrame=0;prepareClusterWave();scheduleShootGrowth();}
  }
