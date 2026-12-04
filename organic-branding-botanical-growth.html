@@ -789,9 +789,9 @@ function updateBotanical(){
    const length=(young?(id==='visuals'?30+random()*6:22+random()*16):((secondary?32:34)+random()*(secondary?43:36))*(shoulder?1.2:1))*.84*baseToTip*forkScale;
    let ex=sx+Math.cos(baseAngle)*length,ey=sy+Math.sin(baseAngle)*length;
    ({ex,ey}=shapeOakShoot(id,secondary,+shootGroup.dataset.branchT,sx,sy,ex,ey));
-   const stemLength=Math.hypot(ex-sx,ey-sy)||1,bend=Math.min(4,stemLength*.08);
+   
    const shootDelay=100+(order%6)*35+shoot*45;
-   const cx=sx+(ex-sx)*.45-(ey-sy)/stemLength*bend,cy=sy+(ey-sy)*.45+(ex-sx)/stemLength*bend;const twig=document.createElementNS(NS,'path');twig.setAttribute('d',`M${sx},${sy}Q${cx},${cy} ${ex},${ey}`);twig.setAttribute('fill','none');twig.setAttribute('stroke','#686446');twig.setAttribute('stroke-width','1.1');twig.setAttribute('pathLength','1');twig.style.strokeDasharray='1';twig.style.animation='none';twig.style.strokeDashoffset='0';twig.style.setProperty('--twig-regrow-delay',String((order*43+shoot*95)%950)+'ms');shootGroup.append(twig);
+   const stem=leafyStemGeometry(sx,sy,ex,ey,order*37+shoot*13);const twig=document.createElementNS(NS,'path');twig.setAttribute('d',stem.path);twig.setAttribute('fill','none');twig.setAttribute('stroke','#686446');twig.setAttribute('stroke-width','1.1');twig.setAttribute('pathLength','1');twig.style.strokeDasharray='1';twig.style.animation='none';twig.style.strokeDashoffset='0';twig.style.setProperty('--twig-regrow-delay',String((order*43+shoot*95)%950)+'ms');shootGroup.append(twig);
    if(!young&&!secondary&&(shoot===1||shoot===3)){
     const cluster=document.createElementNS(NS,'g');cluster.classList.add('oak-fruit');cluster.dataset.branchT=shootGroup.dataset.branchT;const fruitAnchor=document.createElementNS(NS,'g');fruitAnchor.setAttribute('transform',`translate(${ex} ${ey})`);cluster.append(fruitAnchor);
     const count=random()<.65?2:1;
@@ -806,13 +806,13 @@ function updateBotanical(){
 
    const budCount=young?(id==='visuals'?6:4):secondary?6+Math.floor(random()*3):6;
    for(let bud=0;bud<budCount;bud++){
-    const t=.035+(bud+.15+random()*.6)/budCount*.92,px=(1-t)*(1-t)*sx+2*(1-t)*t*cx+t*t*ex,py=(1-t)*(1-t)*sy+2*(1-t)*t*cy+t*t*ey;
-    const angle=baseAngle*180/Math.PI+90+(bud%2?1:-1)*(65+random()*40);
+    const t=.035+(bud+.15+random()*.6)/budCount*.92,p=stem.point(t),px=p.x,py=p.y;
+    const angle=Math.atan2(p.vy,p.vx)*180/Math.PI+90+(bud%2?1:-1)*(65+random()*40);
     const delay=shootDelay+90+t*410+random()*40;
     shootGroup.append(botanicalLeaf(px,py,angle,(secondary?.33:.40)+random()*(secondary?.23:.38),delay,palette[(order+shoot+(bud%2))%palette.length],true));leafIndex++;
    }
    // Terminal leaf at the tip of every twig, pointed outward along the stem
-   const tipAngle=Math.atan2(ey-cy,ex-cx)*180/Math.PI+90;
+   const tip=stem.point(1),tipAngle=Math.atan2(tip.vy,tip.vx)*180/Math.PI+90;
    const tipDelay=shootDelay+440;
    const terminal=botanicalLeaf(ex,ey,tipAngle,(secondary?.42:.52)+random()*.15,tipDelay,palette[(order+shoot+budCount)%palette.length],true);terminal.classList.add("terminal-leaf");shootGroup.append(terminal);group.append(shootGroup);queueOakShoot(shootGroup,shootDelay%50);
    yield;
@@ -899,6 +899,24 @@ function taperedRoot(a,c1,c2,b,width){
 function resetOakGrowth(){cancelLeafReplay();if(foliageBuildFrame){cancelAnimationFrame(foliageBuildFrame);foliageBuildFrame=0;}for(const g of foliageGroups.values())g.remove();foliageGroups.clear()}
 
 // Shape the foliage envelope, not the user's panel layout.
+// Small, repeatable bends keep leaf attachment points on each gnarled stem.
+function leafyStemGeometry(sx,sy,ex,ey,seed){
+ const dx=ex-sx,dy=ey-sy,length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
+ const bend=Math.min(4.5,length*.075),side=seed%2?1:-1;
+ const bow=side*bend*(.35+(seed%5)*.05),kink=-side*bend*(.32+(seed%7)*.035);
+ function point(t){
+  const offset=bow*Math.sin(Math.PI*t)+kink*Math.sin(3*Math.PI*t);
+  const slope=Math.PI*bow*Math.cos(Math.PI*t)+3*Math.PI*kink*Math.cos(3*Math.PI*t);
+  return {x:sx+dx*t+nx*offset,y:sy+dy*t+ny*offset,vx:dx+nx*slope,vy:dy+ny*slope};
+ }
+ let path='M'+sx+','+sy;
+ for(let i=0;i<6;i++){
+  const a=point(i/6),b=point((i+1)/6),step=1/18;
+  path+='C'+[a.x+a.vx*step,a.y+a.vy*step,b.x-b.vx*step,b.y-b.vy*step,b.x,b.y].map(v=>v.toFixed(2)).join(' ');
+ }
+ return {path,point};
+}
+
 function shapeOakShoot(id,secondary,t,sx,sy,ex,ey){
  const world=$('world'),w=world.clientWidth,h=world.clientHeight;
  let anchor=positions[id];
