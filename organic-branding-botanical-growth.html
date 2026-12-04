@@ -334,11 +334,11 @@ svg#svg{filter:saturate(.82)}
 .botanical-leaf{transform-box:view-box;transform-origin:0 0}
 @media(min-width:761px){.plate-heading{left:clamp(32px,3.2vw,118px)!important}#environment{top:28%!important}.figure-caption.sky{top:14.8%!important;right:15.8%!important}}
  
-.growth-figure{position:absolute;z-index:5;width:210px;max-width:22vw;color:#6d654b;font:11px/1.55 'DM Sans',sans-serif;pointer-events:none;background:none;padding:0;border:0;border-radius:0;box-shadow:none}
-.growth-figure strong{display:block;font:italic 17px/1.3 'Playfair Display',Georgia,serif;margin-bottom:5px}
+.growth-figure{position:absolute;z-index:5;width:240px;max-width:22vw;color:#6d654b;font:13px/1.55 'DM Sans',sans-serif;pointer-events:none;background:none;padding:0;border:0;border-radius:0;box-shadow:none}
+.growth-figure strong{display:block;font:italic 19px/1.3 'Playfair Display',Georgia,serif;margin-bottom:5px}
 .growth-figure[hidden]{display:none}
 .figure-caption.sky,.figure-caption.earth{display:none!important}
-@media(max-width:760px){.growth-figure{width:200px;max-width:none;font-size:13px}.growth-figure strong{font-size:20px}}
+@media(max-width:760px){.growth-figure{width:230px;max-width:none;font-size:15px}.growth-figure strong{font-size:22px}}
 
 #stages button.timed-step{position:relative;isolation:isolate;overflow:hidden;background:#f4efdf!important;color:#3d402b}
 #stages button.timed-step::before{content:'';position:absolute;z-index:-1;left:0;right:0;bottom:0;height:100%;background:var(--progress-color,#87966b);transform:scaleY(0);transform-origin:bottom;animation:stage-time-fill var(--step-duration) linear forwards}
@@ -1245,7 +1245,7 @@ function positionGrowthFigures(){
   let x,y;
   if(id==='branching'){const p=positions.visuals;x=p.x-els.visuals.offsetWidth/2-el.offsetWidth-30;y=p.y-els.visuals.offsetHeight/2-20;}
   else if(id==='roots'){x=w*.06;y=h*.70;}
-  else if(id==='deep'){x=w*.26-24;y=h*.59-12;}
+  else if(id==='deep'){x=w*.26-24;y=h*.59-32;}
   else if(id==='propagation'){x=w*.70;y=h*.13;}
   else if(id==='canopy'){x=w*.73;y=h*.12;}
   else{const p=positions[id];if(!p)continue;x=p.x+(id==='digital'?40:id==='communication'?-240:45);y=p.y+40;}
