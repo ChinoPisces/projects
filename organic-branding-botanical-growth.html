@@ -724,7 +724,8 @@ function updateBotanical(){
   const halfWidth=els[id].offsetWidth/2+10;
   let leafIndex=0;
 
-  const shootCount=young?(id==='visuals'?12:9):secondary?12+Math.floor(random()*3):10;
+  const fullShootCount=young?(id==='visuals'?12:9):secondary?12+Math.floor(random()*3):10;
+  const shootCount=['motion','imagery','identity'].includes(id)?Math.round(fullShootCount*.75):fullShootCount;
   for(let shoot=0;shoot<shootCount;shoot++){
    const shootGroup=document.createElementNS(NS,'g');shootGroup.classList.add('leaf-shoot');shootGroup.dataset.branchT=String(young?.06+(shoot+.15+random()*.5)/shootCount*.86:secondary?.07+(shoot+.18+random()*.64)/shootCount*.82:.18+(shoot+.15+random()*.6)/shootCount*.73);group.append(shootGroup);
    const side=shoot%2?1:-1;
