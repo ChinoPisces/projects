@@ -459,8 +459,25 @@ function layout(){woodGeometryCache.clear();
  Object.entries(rootPos).forEach(([id,xy])=>{positions[id]=pt(...xy)});
  Object.entries(rootKids).forEach(([parent,arr])=>{data[parent].children.forEach((id,idx)=>positions[id]=pt(...arr[idx]))});
  // Preserve root cluster geometry while keeping the lowest label inside the soil.
- const rootInset=28; roots.forEach(id=>{positions[id].y-=rootInset; data[id].children.forEach(k=>{positions[k].y-=rootInset})});arrangePortraitTree();roundOakCrown();arrangeReferenceRoots();arrangeDistinctEndClusters();insetVoiceAndExperience();lowerMotionAndIdentity();spacePanelsWithinClusters();applyLatestDesktopGuide();lowerCommunicationAndDigital();if(!$('world').classList.contains('mobile-world'))positions.visuals.y-=100;{const p=positions.interaction,w=$('world').clientWidth,scale=w/1800;const offsets=[[-78,-52],[4,-100],[84,-56]];data.interaction.children.forEach((id,i)=>{positions[id]={x:p.x+offsets[i][0]*scale,y:p.y+offsets[i][1]*scale};});}for(const id of ["strategy_2","values_0"]){positions[id].y+=Math.max(32,$("world").clientHeight*.034);}for(const point of Object.values(positions))point.y+=15;
+ const rootInset=28; roots.forEach(id=>{positions[id].y-=rootInset; data[id].children.forEach(k=>{positions[k].y-=rootInset})});arrangePortraitTree();roundOakCrown();arrangeReferenceRoots();arrangeDistinctEndClusters();insetVoiceAndExperience();lowerMotionAndIdentity();spacePanelsWithinClusters();applyLatestDesktopGuide();lowerCommunicationAndDigital();if(!$('world').classList.contains('mobile-world'))positions.visuals.y-=100;{const p=positions.interaction,w=$('world').clientWidth,scale=w/1800;const offsets=[[-78,-52],[4,-100],[84,-56]];data.interaction.children.forEach((id,i)=>{positions[id]={x:p.x+offsets[i][0]*scale,y:p.y+offsets[i][1]*scale};});}for(const id of ["strategy_2","values_0"]){positions[id].y+=Math.max(32,$("world").clientHeight*.034);}for(const point of Object.values(positions))point.y+=15;compactYoungRoots();
 }
+// Young roots remain compact until the Deeper Roots step expands them.
+function compactYoungRoots(){
+ if(stage!==1&&stage!==2)return;
+ const seed=positions.seed;
+ for(const id of roots){
+  const old=positions[id],dx=old.x-seed.x,dy=old.y-seed.y;
+  let offset=dx*.62;
+  if(id==='strategy'||id==='values'){
+   const clearance=((els[id]?.offsetWidth||185)+(els.architecture?.offsetWidth||185))/2+24;
+   offset=Math.sign(dx)*Math.min(Math.abs(dx),Math.max(Math.abs(offset),clearance));
+  }
+  const next={x:seed.x+offset,y:seed.y+dy*.72};
+  for(const child of data[id].children){const p=positions[child];positions[child]={x:next.x+(p.x-old.x)*.72,y:next.y+(p.y-old.y)*.72};}
+  positions[id]=next;
+ }
+}
+
 function endpoint(id){while(!visible(id)&&data[id].parent)id=data[id].parent;return id}
 const woodGeometryCache=new Map();
 function woodGeometry(a,b,id){
