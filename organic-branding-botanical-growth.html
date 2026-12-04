@@ -699,8 +699,9 @@ function growOakLeaf(leaf,delay){
 // Animate one leafy stem as a unit, with a bounded number growing at once.
 const shootGrowthQueue=[],activeShootGrowth=new Set();
 let leafReplayFrame=0,canopyWaveStart=0;
+function synchronizedClusterGrowth(){return stage===4||stage===5;}
 function scheduleShootGrowth(){
- if(stage===5&&foliageBuildFrame)return;
+ if(synchronizedClusterGrowth()&&foliageBuildFrame)return;
  if(!leafReplayFrame&&shootGrowthQueue.length&&activeShootGrowth.size<72)leafReplayFrame=requestAnimationFrame(pumpShootGrowth);
 }
 function queueOakShoot(shoot,delay=0){
@@ -709,15 +710,29 @@ function queueOakShoot(shoot,delay=0){
  if(reduced.matches||!visualStates.leaves){shoot.style.visibility='';return;}
  shoot.style.visibility='hidden';shootGrowthQueue.push({shoot,inner,delay:Math.min(50,delay)});canopyWaveStart=0;scheduleShootGrowth();
 }
-function prepareCanopyWave(){
- if(stage!==5||!shootGrowthQueue.length)return;
- // Match the botanical hierarchy: all branch bases first, then their tips.
- const level=item=>depth(item.shoot.dataset.branchId);
+function prepareClusterWave(){
+ if(!synchronizedClusterGrowth()||!shootGrowthQueue.length)return;
+ const clusters=new Map();
+ for(const item of shootGrowthQueue){
+  const id=item.shoot.dataset.branchId;
+  if(!clusters.has(id))clusters.set(id,[]);
+  clusters.get(id).push(item);
+ }
  const along=item=>Number(item.shoot.dataset.branchT)||0;
- shootGrowthQueue.sort((a,b)=>level(a)-level(b)||along(a)-along(b)||a.shoot.dataset.branchId.localeCompare(b.shoot.dataset.branchId));
- const levels=[...new Set(shootGrowthQueue.map(level))],ranges=new Map();
- for(const item of shootGrowthQueue){const d=level(item),t=along(item),r=ranges.get(d)||{min:t,max:t};r.min=Math.min(r.min,t);r.max=Math.max(r.max,t);ranges.set(d,r);}
- for(const item of shootGrowthQueue){const d=level(item),r=ranges.get(d);item.due=levels.indexOf(d)*1400+(along(item)-r.min)/Math.max(.001,r.max-r.min)*850;}
+ const height=item=>{
+  const value=Number(item.shoot.dataset.growthY);
+  if(Number.isFinite(value))return value;
+  const id=item.shoot.dataset.branchId;
+  return gnarledBranchPoint(positions[data[id].parent],positions[id],id,along(item)).y;
+ };
+ // Every cluster shares the same start and finish, independent of build order.
+ const largest=Math.max(...[...clusters.values()].map(items=>items.length));
+ const span=stage===4?850:Math.max(1800,(largest-1)*360);
+ for(const items of clusters.values()){
+  items.sort((a,b)=>stage===5?height(b)-height(a)||along(a)-along(b):along(a)-along(b));
+  items.forEach((item,index)=>{item.due=index/Math.max(1,items.length-1)*span;});
+ }
+ shootGrowthQueue.sort((a,b)=>a.due-b.due||a.shoot.dataset.branchId.localeCompare(b.shoot.dataset.branchId));
  canopyWaveStart=performance.now();
 }
 function stemGrowthFrames(){
@@ -733,12 +748,12 @@ function stemGrowthFrames(){
 }
 function pumpShootGrowth(){
  leafReplayFrame=0;
- if(stage===5){if(foliageBuildFrame)return;if(!canopyWaveStart)prepareCanopyWave();}
+ if(synchronizedClusterGrowth()){if(foliageBuildFrame)return;if(!canopyWaveStart)prepareClusterWave();}
  const start=performance.now();let count=0;
- while(shootGrowthQueue.length&&activeShootGrowth.size<72&&count<3&&(count===0||performance.now()-start<3)){
-  if(stage===5&&performance.now()-canopyWaveStart<shootGrowthQueue[0].due)break;
+ while(shootGrowthQueue.length&&activeShootGrowth.size<72&&count<(synchronizedClusterGrowth()?6:3)&&(count===0||performance.now()-start<3)){
+  if(synchronizedClusterGrowth()&&performance.now()-canopyWaveStart<shootGrowthQueue[0].due)break;
   const {shoot,inner,delay}=shootGrowthQueue.shift();if(!shoot.isConnected)continue;
-  const animation=inner.animate(stemGrowthFrames(),{duration:stage===5?500:700,delay:stage===5?0:delay,easing:'cubic-bezier(.25,.46,.45,.94)',fill:'both'});
+  const animation=inner.animate(stemGrowthFrames(),{duration:stage===5?350:700,delay:synchronizedClusterGrowth()?0:delay,easing:'cubic-bezier(.25,.46,.45,.94)',fill:'both'});
   const entry={shoot,animation};activeShootGrowth.add(entry);shoot.style.visibility='';count++;
   animation.onfinish=()=>{if(activeShootGrowth.delete(entry)){animation.cancel();scheduleShootGrowth();}};
  }
@@ -801,7 +816,7 @@ function updateBotanical(){
   for(let shoot=0;shoot<shootCount;shoot++){
    const shootGroup=document.createElementNS(NS,'g');shootGroup.classList.add('leaf-shoot');shootGroup.dataset.branchId=id;shootGroup.dataset.branchT=String(young?.06+(shoot+.15+random()*.5)/shootCount*.86:secondary?.07+(shoot+.18+random()*.64)/shootCount*.82:.18+(shoot+.15+random()*.6)/shootCount*.73);
    const side=shoot%2?1:-1;
-   const tangent=gnarledBranchPoint(a,b,id,+shootGroup.dataset.branchT);
+   const tangent=gnarledBranchPoint(a,b,id,+shootGroup.dataset.branchT);shootGroup.dataset.growthY=String(tangent.y);
    const clearance=clusterLeafLimit(id);if(clearance&&(clearance.upper?tangent.y>clearance.y-12:tangent.y<clearance.y+12)){shootGroup.remove();continue;}
    const baseAngle=Math.atan2(tangent.vy,tangent.vx)+side*(.55+random()*.85);
    const sx=0,sy=0;
@@ -848,7 +863,7 @@ function updateBotanical(){
   const start=performance.now();let done=false,count=0;
   do{const next=job.next();done=next.done;if(done)break;count++;}while(count<4&&performance.now()-start<3);
   positionFoliage();
-  if(!done)foliageBuildFrame=requestAnimationFrame(batch);else{foliageBuildFrame=0;prepareCanopyWave();scheduleShootGrowth();}
+  if(!done)foliageBuildFrame=requestAnimationFrame(batch);else{foliageBuildFrame=0;prepareClusterWave();scheduleShootGrowth();}
  }
  foliageBuildFrame=requestAnimationFrame(batch);
 }
