@@ -1209,7 +1209,7 @@ function positionGrowthFigures(){
   if(id==='branching'){el.style.left=Math.max(12,Math.min(w-cw-12,x))+'px';el.style.top=Math.max(12,y)+'px';continue;}
   if(id==='roots'){
    const p=positions.seed;
-   el.style.left=(w-cw)/2+'px';el.style.top=Math.max(12,p.y-els.seed.offsetHeight/2-ch-30)+'px';
+   el.style.left=Math.max(12,p.x-cw-65)+'px';el.style.top=Math.max(12,p.y-els.seed.offsetHeight/2-ch-30)+'px';
    el.style.textAlign='left';continue;
   }
 
