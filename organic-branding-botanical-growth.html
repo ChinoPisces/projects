@@ -1106,6 +1106,16 @@ function startStepFill(i,duration){
  b.classList.remove('timed-step');void b.offsetWidth;
  b.style.setProperty('--step-duration',duration+'ms');b.classList.add('timed-step');
  b.title=stages[i]+' · '+duration/1000+' seconds';
+ if(i===stages.length-1){
+  const complete=event=>{
+   if(event.target!==b||event.animationName!=='stage-label-reverse')return;
+   b.removeEventListener('animationend',complete);
+   if(stage===i&&visualStates.leaves&&!visualStates.fruit)applyVisualState('fruit',true);
+  };
+  if(b.canopyCompletion)b.removeEventListener('animationend',b.canopyCompletion);
+  b.canopyCompletion=complete;b.addEventListener('animationend',complete);
+ }
+
 }
 function beginGuidedGrowth(){
  stopGuidedGrowth();startStepFill(stage,stage===2?10000:8000);
