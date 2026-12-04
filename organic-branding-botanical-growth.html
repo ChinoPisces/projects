@@ -995,13 +995,19 @@ function relations(id){return links.filter(l=>l[0]===id||l[1]===id).map(l=>({id:
 let pollenTimer=0;
 function clearPollen(){clearTimeout(pollenTimer);$('pollen').replaceChildren()}
 let reverseNutrientFlow=false;
-function variedWoodFlow(path,seed){
+function variedWoodFlow(path,seed,limbs){
  const values=path.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi).map(Number),points=[];
  for(let i=0;i<values.length;i+=2)points.push({x:values[i],y:values[i+1]});
- const phase=seed*1.713,amplitude=Math.max(.2,Math.min(2.2,oakMaturity*2.2));
+ const phase=seed*1.713,samples=[];
+ for(const id of limbs){
+  const a=positions[data[id].parent],b=positions[id],root=roots.includes(id)||roots.includes(data[id].parent),g=woodGeometry(a,b,id);
+  for(let n=0;n<=40;n++){const t=n/40,p=root?gnarledRootPoint(a,b,id,t):gnarledBranchPoint(a,b,id,t,g);samples.push({x:p.x,y:p.y,r:p.tip+(p.base-p.tip)*Math.pow(1-t,root?1.1:1.5)});}
+ }
  return points.map((p,i)=>{
   const before=points[Math.max(0,i-1)],after=points[Math.min(points.length-1,i+1)],dx=after.x-before.x,dy=after.y-before.y,m=Math.hypot(dx,dy)||1,t=i/Math.max(1,points.length-1);
-  const offset=amplitude*Math.sin(Math.PI*t)*(Math.sin(t*8+phase)*.65+Math.sin(t*19+phase*.7)*.25);
+  let nearest=null,distance=Infinity;for(const sample of samples){const d=(sample.x-p.x)**2+(sample.y-p.y)**2;if(d<distance){distance=d;nearest=sample;}}
+  const amplitude=Math.max(.15,(nearest?.r||1)-1.5)*.82;
+  const offset=amplitude*Math.sin(Math.PI*t)*(Math.sin(t*5+phase)*.78+Math.sin(t*11+phase*.7)*.18);
   return (i?'L':'M')+(p.x-dy/m*offset).toFixed(3)+','+(p.y+dx/m*offset).toFixed(3);
  }).join(' ');
 }
@@ -1023,7 +1029,7 @@ function drawPollen(){
   const r=segment(root,true),b=segment(branch);let d=`M${pt(r.start)} ${r.cmd} L${pt(b.start)} ${b.cmd}`;
   // Continue into a visible discipline when the major limb is expanded.
   const kids=data[branch].children.filter(visible);if(kids.length){const k=segment(kids[(i+j)%kids.length]);d+=` L${pt(k.start)} ${k.cmd}`;}
-  if(poll)particle(variedWoodFlow(d,i*7+j+1),5.8+j*.7,i*.8+j*.47,'nutrient',true);
+  if(poll)particle(variedWoodFlow(d,i*7+j+1,[root,branch,...(kids.length?[kids[(i+j)%kids.length]]:[])]),5.8+j*.7,i*.8+j*.47,'nutrient',true);
   if(reverseNutrientFlow){
    const coordinates=d.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi).map(Number),points=[];
    for(let n=0;n<coordinates.length;n+=2)points.push(coordinates[n]+','+coordinates[n+1]);
@@ -1031,7 +1037,7 @@ function drawPollen(){
    const duration=5.8+j*.7;
    for(let stream=0;stream<4;stream++){
     const delay=i*.18+j*.13+stream*duration/4;
-    const streamPath=variedWoodFlow(back,i*13+j*3+stream+31);
+    const streamPath=variedWoodFlow(back,i*13+j*3+stream+31,[root,branch,...(kids.length?[kids[(i+j)%kids.length]]:[])]);
     const head=particle(streamPath,duration,delay,'nutrient',true);head.classList.add('return-flow');head.setAttribute('r','1.05');
     for(let tail=1;tail<=5;tail++){
      const trace=particle(streamPath,duration,delay+tail*.045,'nutrient',true);trace.classList.add('return-flow','nourishment-trail');trace.setAttribute('r',String(1.05-tail*.14));
