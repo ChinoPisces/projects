@@ -418,7 +418,7 @@ Object.values(data).filter(n=>!n.environment).forEach(n=>{let el=document.create
 function layout(){
  const w=$('world').clientWidth,h=$('world').clientHeight;
  const pt=(x,y)=>({x:w*x,y:h*y});
- positions={seed:pt(.5,(planting||stage===1)?.695:.675)};
+ positions={seed:pt(.5,.675)};
  const topLevel={communication:[.31,.555],visuals:[.50,.405],digital:[.69,.555]};
  const secondLevel={
   communication:{messaging:[.227,.425],voice:[.35,.39],content:[.155,.565]},
@@ -467,7 +467,7 @@ function spacePanelsWithinClusters(){
  const world=$('world'),gap=12,limit=world.classList.contains('mobile-world')?32:26;
  const bounds=id=>({w:els[id]?.offsetWidth||76,h:els[id]?.offsetHeight||30});
  const origins=Object.fromEntries(Object.entries(positions).map(([id,p])=>[id,{...p}]));
- const parents=Object.keys(data).filter(id=>!data[id].environment&&data[id].children.length&&(roots.includes(id)||depth(id)===2));
+ const parents=Object.keys(data).filter(id=>!data[id].environment&&data[id].children.length&&depth(id)===2&&!roots.includes(data[id].parent));
  const move=(id,dx,dy)=>{
   const p=positions[id],o=origins[id];p.x+=dx;p.y+=dy;
   const distance=Math.hypot(p.x-o.x,p.y-o.y);
@@ -877,7 +877,7 @@ function arrangePortraitTree(){
   const half=(els[id]?.offsetWidth||80)/2+8;
   positions[id]={x:Math.max(half,Math.min(w-half,(x-11)/987*w)),y:(y-475)/1339*h};
  }
- positions.seed={x:(514-11)/987*w,y:h*((planting||stage===1)?.744:.728)};
+ positions.seed={x:(514-11)/987*w,y:h*.728};
 }
 
 function roundOakCrown(){
