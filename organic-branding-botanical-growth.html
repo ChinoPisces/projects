@@ -995,6 +995,16 @@ function relations(id){return links.filter(l=>l[0]===id||l[1]===id).map(l=>({id:
 let pollenTimer=0;
 function clearPollen(){clearTimeout(pollenTimer);$('pollen').replaceChildren()}
 let reverseNutrientFlow=false;
+function variedWoodFlow(path,seed){
+ const values=path.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi).map(Number),points=[];
+ for(let i=0;i<values.length;i+=2)points.push({x:values[i],y:values[i+1]});
+ const phase=seed*1.713,amplitude=Math.max(.2,Math.min(2.2,oakMaturity*2.2));
+ return points.map((p,i)=>{
+  const before=points[Math.max(0,i-1)],after=points[Math.min(points.length-1,i+1)],dx=after.x-before.x,dy=after.y-before.y,m=Math.hypot(dx,dy)||1,t=i/Math.max(1,points.length-1);
+  const offset=amplitude*Math.sin(Math.PI*t)*(Math.sin(t*8+phase)*.65+Math.sin(t*19+phase*.7)*.25);
+  return (i?'L':'M')+(p.x-dy/m*offset).toFixed(3)+','+(p.y+dx/m*offset).toFixed(3);
+ }).join(' ');
+}
 function drawPollen(){
  clearPollen(); if((!poll&&!reverseNutrientFlow)||!started)return;
  const group=$('pollen');
@@ -1013,7 +1023,7 @@ function drawPollen(){
   const r=segment(root,true),b=segment(branch);let d=`M${pt(r.start)} ${r.cmd} L${pt(b.start)} ${b.cmd}`;
   // Continue into a visible discipline when the major limb is expanded.
   const kids=data[branch].children.filter(visible);if(kids.length){const k=segment(kids[(i+j)%kids.length]);d+=` L${pt(k.start)} ${k.cmd}`;}
-  if(poll)particle(d,5.8+j*.7,i*.8+j*.47,'nutrient',true);
+  if(poll)particle(variedWoodFlow(d,i*7+j+1),5.8+j*.7,i*.8+j*.47,'nutrient',true);
   if(reverseNutrientFlow){
    const coordinates=d.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi).map(Number),points=[];
    for(let n=0;n<coordinates.length;n+=2)points.push(coordinates[n]+','+coordinates[n+1]);
@@ -1021,9 +1031,10 @@ function drawPollen(){
    const duration=5.8+j*.7;
    for(let stream=0;stream<4;stream++){
     const delay=i*.18+j*.13+stream*duration/4;
-    const head=particle(back,duration,delay,'nutrient',true);head.classList.add('return-flow');head.setAttribute('r','1.05');
+    const streamPath=variedWoodFlow(back,i*13+j*3+stream+31);
+    const head=particle(streamPath,duration,delay,'nutrient',true);head.classList.add('return-flow');head.setAttribute('r','1.05');
     for(let tail=1;tail<=5;tail++){
-     const trace=particle(back,duration,delay+tail*.045,'nutrient',true);trace.classList.add('return-flow','nourishment-trail');trace.setAttribute('r',String(1.05-tail*.14));
+     const trace=particle(streamPath,duration,delay+tail*.045,'nutrient',true);trace.classList.add('return-flow','nourishment-trail');trace.setAttribute('r',String(1.05-tail*.14));
      trace.querySelector('animate').setAttribute('values','0;'+(.72-tail*.10)+';'+(.72-tail*.10)+';0');
     }
    }
