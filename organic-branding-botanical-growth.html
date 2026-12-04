@@ -1273,8 +1273,8 @@ function setTreeSpecies(species){
  $('live').textContent=(species==='lychee'?'Lychee':'Oak')+' tree selected.';
 }
 const treeLifeLabel=document.createElement('span');treeLifeLabel.className='tree-life-label';treeLifeLabel.textContent='Tree Life';$('environment').prepend(treeLifeLabel);$('environment').setAttribute('aria-label','Tree Life');
-const returnFlowButton=document.createElement('button');returnFlowButton.type='button';returnFlowButton.setAttribute('aria-pressed','false');returnFlowButton.innerHTML='<span>Nutrient Return</span><span class="toggle-state">Off</span>';
-returnFlowButton.onclick=()=>{reverseNutrientFlow=!reverseNutrientFlow;returnFlowButton.setAttribute('aria-pressed',String(reverseNutrientFlow));returnFlowButton.querySelector('.toggle-state').textContent=reverseNutrientFlow?'On':'Off';drawPollen();$('live').textContent='Nutrient Return '+(reverseNutrientFlow?'on.':'off.');};$('environment').append(returnFlowButton);
+const returnFlowButton=document.createElement('button');returnFlowButton.type='button';returnFlowButton.setAttribute('aria-pressed','false');returnFlowButton.innerHTML='<span>Nourishment</span><span class="toggle-state">Off</span>';
+returnFlowButton.onclick=()=>{reverseNutrientFlow=!reverseNutrientFlow;returnFlowButton.setAttribute('aria-pressed',String(reverseNutrientFlow));returnFlowButton.querySelector('.toggle-state').textContent=reverseNutrientFlow?'On':'Off';drawPollen();$('live').textContent='Nourishment '+(reverseNutrientFlow?'on.':'off.');};$('environment').append(returnFlowButton);
 const speciesPanel=document.createElement('div');speciesPanel.className='tree-species-panel';speciesPanel.setAttribute('role','group');speciesPanel.setAttribute('aria-label','Tree species');
 const speciesHeading=document.createElement('span');speciesHeading.className='species-heading';speciesHeading.textContent='Tree';
 for(const [species,label] of [['oak','Oak'],['lychee','Lychee']]){
