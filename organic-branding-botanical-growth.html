@@ -694,6 +694,7 @@ function botanicalLeaf(x,y,angle,size,delay,shade){
  g.append(inner);growOakLeaf(inner,delay);return g;
 }
 function clusterLeafLimit(id){
+ if(depth(id)===2)return null;
  if($('world').classList.contains('mobile-world'))return null;
  const family=id.replace(/_\d+$/,'');
  const pair=/^(motion|voice)$/.test(family)?['motion','voice']:/^(identity|experience)$/.test(family)?['identity','experience']:null;
@@ -723,9 +724,9 @@ function updateBotanical(){
   const halfWidth=els[id].offsetWidth/2+10;
   let leafIndex=0;
 
-  const shootCount=young?8:secondary?10+Math.floor(random()*3):10;
+  const shootCount=young?(id==='visuals'?12:9):secondary?12+Math.floor(random()*3):10;
   for(let shoot=0;shoot<shootCount;shoot++){
-   const shootGroup=document.createElementNS(NS,'g');shootGroup.classList.add('leaf-shoot');shootGroup.dataset.branchT=String(secondary?.10+(shoot+.18+random()*.64)/shootCount*.77:.18+(shoot+.15+random()*.6)/shootCount*.73);group.append(shootGroup);
+   const shootGroup=document.createElementNS(NS,'g');shootGroup.classList.add('leaf-shoot');shootGroup.dataset.branchT=String(young?.06+(shoot+.15+random()*.5)/shootCount*.86:secondary?.07+(shoot+.18+random()*.64)/shootCount*.82:.18+(shoot+.15+random()*.6)/shootCount*.73);group.append(shootGroup);
    const side=shoot%2?1:-1;
    const tangent=gnarledBranchPoint(a,b,id,+shootGroup.dataset.branchT);
    const clearance=clusterLeafLimit(id);if(clearance&&(clearance.upper?tangent.y>clearance.y-12:tangent.y<clearance.y+12)){shootGroup.remove();continue;}
@@ -733,8 +734,8 @@ function updateBotanical(){
    const sx=0,sy=0;
    const shoulder=/^(motion|identity)(_|$)/.test(id);
    const stemPosition=shoot/Math.max(1,shootCount-1);
-   const baseToTip=young?2.65-2.05*stemPosition:1.55-.95*stemPosition;
-   const length=(young?22+random()*16:((secondary?32:34)+random()*(secondary?43:36))*(shoulder?1.2:1))*.84*baseToTip;
+   const baseToTip=id==='visuals'?3.8-3.25*stemPosition:young?2.65-2.05*stemPosition:1.65-1.05*stemPosition;
+   const length=(young?(id==='visuals'?30+random()*6:22+random()*16):((secondary?32:34)+random()*(secondary?43:36))*(shoulder?1.2:1))*.84*baseToTip;
    let ex=sx+Math.cos(baseAngle)*length,ey=sy+Math.sin(baseAngle)*length;
    ({ex,ey}=shapeOakShoot(id,secondary,+shootGroup.dataset.branchT,sx,sy,ex,ey));
    const stemLength=Math.hypot(ex-sx,ey-sy)||1,bend=Math.min(4,stemLength*.08);
@@ -752,7 +753,7 @@ function updateBotanical(){
     group.append(cluster);
    }
 
-   const budCount=young?4:secondary?6+Math.floor(random()*3):6;
+   const budCount=young?(id==='visuals'?6:4):secondary?6+Math.floor(random()*3):6;
    for(let bud=0;bud<budCount;bud++){
     const t=.035+(bud+.15+random()*.6)/budCount*.92,px=(1-t)*(1-t)*sx+2*(1-t)*t*cx+t*t*ex,py=(1-t)*(1-t)*sy+2*(1-t)*t*cy+t*t*ey;
     const angle=baseAngle*180/Math.PI+90+(bud%2?1:-1)*(65+random()*40);
