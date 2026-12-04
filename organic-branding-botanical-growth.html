@@ -733,7 +733,7 @@ function updateBotanical(){
    const sx=0,sy=0;
    const shoulder=/^(motion|identity)(_|$)/.test(id);
    const stemPosition=shoot/Math.max(1,shootCount-1);
-   const baseToTip=1.35-.68*stemPosition;
+   const baseToTip=young?2.65-2.05*stemPosition:1.55-.95*stemPosition;
    const length=(young?22+random()*16:((secondary?32:34)+random()*(secondary?43:36))*(shoulder?1.2:1))*.84*baseToTip;
    let ex=sx+Math.cos(baseAngle)*length,ey=sy+Math.sin(baseAngle)*length;
    ({ex,ey}=shapeOakShoot(id,secondary,+shootGroup.dataset.branchT,sx,sy,ex,ey));
