@@ -708,15 +708,24 @@ function queueOakShoot(shoot,delay=0){
  if(reduced.matches||!visualStates.leaves){shoot.style.visibility='';return;}
  shoot.style.visibility='hidden';shootGrowthQueue.push({shoot,inner,delay:Math.min(50,delay)});scheduleShootGrowth();
 }
+function stemGrowthFrames(shoot){
+ if(stage!==5)return [
+  {opacity:0,transform:'scale(.04) rotate(-7deg)',offset:0},
+  {opacity:.95,transform:'scale(.6) rotate(-2deg)',offset:.6},
+  {opacity:1,transform:'scale(1) rotate(0deg)',offset:1}
+ ];
+ // A single moving reveal per shoot brings in stem and leaves from base to tip.
+ const x=+shoot.dataset.tipX,y=+shoot.dataset.tipY,length=Math.hypot(x,y)||1;
+ const ux=x/length,uy=y/length,nx=-uy,ny=ux,margin=38;
+ const polygon=front=>'polygon('+[[-margin,-margin],[front,-margin],[front,margin],[-margin,margin]].map(([along,across])=>(ux*along+nx*across).toFixed(2)+'px '+(uy*along+ny*across).toFixed(2)+'px').join(',')+')';
+ return [{clipPath:polygon(-margin),opacity:1},{clipPath:polygon(length+margin),opacity:1}];
+}
+
 function pumpShootGrowth(){
  leafReplayFrame=0;const start=performance.now();let count=0;
  while(shootGrowthQueue.length&&activeShootGrowth.size<72&&count<3&&(count===0||performance.now()-start<3)){
   const {shoot,inner,delay}=shootGrowthQueue.shift();if(!shoot.isConnected)continue;
-  const animation=inner.animate([
-   {opacity:0,transform:'scale(.04) rotate(-7deg)',offset:0},
-   {opacity:.95,transform:'scale(.6) rotate(-2deg)',offset:.6},
-   {opacity:1,transform:'scale(1) rotate(0deg)',offset:1}
-  ],{duration:700,delay,easing:'cubic-bezier(.25,.46,.45,.94)',fill:'both'});
+  const animation=inner.animate(stemGrowthFrames(shoot),{duration:700,delay,easing:stage===5?'linear':'cubic-bezier(.25,.46,.45,.94)',fill:'both'});
   const entry={shoot,animation};activeShootGrowth.add(entry);shoot.style.visibility='';count++;
   animation.onfinish=()=>{if(activeShootGrowth.delete(entry)){animation.cancel();scheduleShootGrowth();}};
  }
@@ -761,7 +770,9 @@ function updateBotanical(){
  }
  function* buildFoliage(){
  const ids=active.filter(id=>depth(id)===3||depth(id)===2||main.includes(id));
- for(let order=0;order<ids.length;order++){const id=ids[order];if(!visible(id))continue;
+ const stemOrder=new Map(ids.map((id,index)=>[id,index]));
+ if(stage===5)ids.sort((a,b)=>positions[b].y-positions[a].y);
+ for(let index=0;index<ids.length;index++){const id=ids[index],order=stemOrder.get(id);if(!visible(id))continue;
   const b=positions[id],a=positions[data[id].parent],anchor=foliageAnchor(id);
   let group=foliageGroups.get(id);
   if(group?.dataset.buildComplete==='true')continue;
@@ -814,7 +825,7 @@ function updateBotanical(){
    // Terminal leaf at the tip of every twig, pointed outward along the stem
    const tip=stem.point(1),tipAngle=Math.atan2(tip.vy,tip.vx)*180/Math.PI+90;
    const tipDelay=shootDelay+440;
-   const terminal=botanicalLeaf(ex,ey,tipAngle,(secondary?.42:.52)+random()*.15,tipDelay,palette[(order+shoot+budCount)%palette.length],true);terminal.classList.add("terminal-leaf");shootGroup.append(terminal);group.append(shootGroup);queueOakShoot(shootGroup,shootDelay%50);
+   const terminal=botanicalLeaf(ex,ey,tipAngle,(secondary?.42:.52)+random()*.15,tipDelay,palette[(order+shoot+budCount)%palette.length],true);terminal.classList.add("terminal-leaf");shootGroup.append(terminal);group.append(shootGroup);shootGroup.dataset.tipX=String(ex);shootGroup.dataset.tipY=String(ey);queueOakShoot(shootGroup,shootDelay%50);
    yield;
   }
   group.dataset.buildComplete='true';
