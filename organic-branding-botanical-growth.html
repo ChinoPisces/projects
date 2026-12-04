@@ -715,8 +715,8 @@ function stemGrowthFrames(shoot){
   {opacity:1,transform:'scale(1) rotate(0deg)',offset:1}
  ];
  // A single moving reveal per shoot brings in stem and leaves from base to tip.
- const x=+shoot.dataset.tipX,y=+shoot.dataset.tipY,length=Math.hypot(x,y)||1;
- const ux=x/length,uy=y/length,nx=-uy,ny=ux,margin=38;
+ const x=Number(shoot.dataset.tipX)||0,y=Number(shoot.dataset.tipY)||0,distance=Math.hypot(x,y),length=distance||1;
+ const ux=distance?x/length:0,uy=distance?y/length:-1,nx=-uy,ny=ux,margin=38;
  const polygon=front=>'polygon('+[[-margin,-margin],[front,-margin],[front,margin],[-margin,margin]].map(([along,across])=>(ux*along+nx*across).toFixed(2)+'px '+(uy*along+ny*across).toFixed(2)+'px').join(',')+')';
  return [{clipPath:polygon(-margin),opacity:1},{clipPath:polygon(length+margin),opacity:1}];
 }
