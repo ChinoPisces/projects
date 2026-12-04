@@ -993,8 +993,9 @@ function render(){syncGrowthFigures();const instantLayout=oakResizing;oakResizin
 function relations(id){return links.filter(l=>l[0]===id||l[1]===id).map(l=>({id:l[0]===id?l[1]:l[0],label:l[2]}))}function highlight(){Object.entries(els).forEach(([id,el])=>{el.classList.toggle('selected',id===selected);el.classList.remove('related')})}
 let pollenTimer=0;
 function clearPollen(){clearTimeout(pollenTimer);$('pollen').replaceChildren()}
+let reverseNutrientFlow=false;
 function drawPollen(){
- clearPollen(); if(!poll||!started)return;
+ clearPollen(); if((!poll&&!reverseNutrientFlow)||!started)return;
  const group=$('pollen');
  const activeRoots=roots.filter(visible), activeBranches=main.filter(visible);
  const pt=p=>`${p.x},${p.y}`;
@@ -1011,7 +1012,13 @@ function drawPollen(){
   const r=segment(root,true),b=segment(branch);let d=`M${pt(r.start)} ${r.cmd} L${pt(b.start)} ${b.cmd}`;
   // Continue into a visible discipline when the major limb is expanded.
   const kids=data[branch].children.filter(visible);if(kids.length){const k=segment(kids[(i+j)%kids.length]);d+=` L${pt(k.start)} ${k.cmd}`;}
-  particle(d,5.8+j*.7,i*.8+j*.47,'nutrient',true);
+  if(poll)particle(d,5.8+j*.7,i*.8+j*.47,'nutrient',true);
+  if(reverseNutrientFlow){
+   const coordinates=d.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi).map(Number),points=[];
+   for(let n=0;n<coordinates.length;n+=2)points.push(coordinates[n]+','+coordinates[n+1]);
+   points.reverse();const back='M'+points[0]+' L'+points.slice(1).join(' L');
+   particle(back,5.8+j*.7,i*.8+j*.47+.24,'nutrient',true).classList.add('return-flow');
+  }
  }));
  function drift(){if(!poll||!started)return;let modules=Object.keys(els).filter(id=>visible(id)&&id!=='seed'&&!roots.includes(id)&&!roots.includes(data[id].parent));
   if(modules.length>1){
@@ -1266,6 +1273,8 @@ function setTreeSpecies(species){
  $('live').textContent=(species==='lychee'?'Lychee':'Oak')+' tree selected.';
 }
 const treeLifeLabel=document.createElement('span');treeLifeLabel.className='tree-life-label';treeLifeLabel.textContent='Tree Life';$('environment').prepend(treeLifeLabel);$('environment').setAttribute('aria-label','Tree Life');
+const returnFlowButton=document.createElement('button');returnFlowButton.type='button';returnFlowButton.setAttribute('aria-pressed','false');returnFlowButton.innerHTML='<span>Nutrient Return</span><span class="toggle-state">Off</span>';
+returnFlowButton.onclick=()=>{reverseNutrientFlow=!reverseNutrientFlow;returnFlowButton.setAttribute('aria-pressed',String(reverseNutrientFlow));returnFlowButton.querySelector('.toggle-state').textContent=reverseNutrientFlow?'On':'Off';drawPollen();$('live').textContent='Nutrient Return '+(reverseNutrientFlow?'on.':'off.');};$('environment').append(returnFlowButton);
 const speciesPanel=document.createElement('div');speciesPanel.className='tree-species-panel';speciesPanel.setAttribute('role','group');speciesPanel.setAttribute('aria-label','Tree species');
 const speciesHeading=document.createElement('span');speciesHeading.className='species-heading';speciesHeading.textContent='Tree';
 for(const [species,label] of [['oak','Oak'],['lychee','Lychee']]){
