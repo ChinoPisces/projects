@@ -1688,29 +1688,32 @@ function revealTreeFromBook(){
  const rect=originalSeed.getBoundingClientRect();
  const slot=document.createElement('div');slot.className='intro-seed-placeholder';slot.setAttribute('aria-hidden','true');
  Object.assign(slot.style,{width:rect.width+'px',height:rect.height+'px',flexShrink:'0',visibility:'hidden'});originalSeed.before(slot);
- originalSeed.className='intro-seed in-flight';document.body.append(originalSeed);
- Object.assign(originalSeed.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+ const page=bookRight.getBoundingClientRect(),bookRect=introBook.getBoundingClientRect();
+ const initial=getComputedStyle(introBook).transform,matrix=new DOMMatrix(initial);
+ const layoutLeft=bookRect.left-matrix.m41,layoutTop=bookRect.top-matrix.m42;
+ const pageX=page.left-bookRect.left,pageY=page.top-bookRect.top;
+ // Prepare the real tree and measure the final landing before the camera moves.
+ seedLaunchRect=rect;plantAfterIntroExit();
+ const hold=reduced.matches?0:560,zoom=reduced.matches?0:1200;
+ if(!reduced.matches&&seedFlight){seedFlight.pause();seedFlight.currentTime=0;}
  introBook.classList.add('book-open');
- const hold=reduced.matches?0:560,zoom=reduced.matches?0:800;
- bookDropTimer=setTimeout(()=>{
-  // Measure the held acorn and its final destination before zooming the scene.
-  seedLaunchRect=originalSeed.getBoundingClientRect();
-  const page=bookRight.getBoundingClientRect();
-  plantAfterIntroExit();
-  const scene=$('scene'),full=scene.getBoundingClientRect();
-  if(!reduced.matches){
-   scene.classList.add('book-revealing');
-   const from=`translate(${page.left-full.left}px,${page.top-full.top}px) scale(${page.width/full.width},${page.height/full.height})`;
-   bookRevealAnimations.push(scene.animate([{transform:from,borderRadius:'6px',opacity:.75},{transform:'translate(0px,0px) scale(1,1)',borderRadius:'0px',opacity:1}],{duration:zoom,easing:'cubic-bezier(.22,.7,.2,1)',fill:'both'}));
-   const current=getComputedStyle(introBook).transform;
-   bookRevealAnimations.push(introBook.animate([{transform:current,opacity:1},{transform:'translateX(-25%) scale(2.2)',opacity:0}],{duration:zoom,easing:'cubic-bezier(.22,.7,.2,1)',fill:'both'}));
-   bookRevealAnimations.push(bookIntro.animate([{opacity:1},{opacity:0}],{duration:zoom,easing:'ease-in-out',fill:'both'}));
-  }
-  bookRevealTimer=setTimeout(()=>{
-   bookIntro.classList.add('gone');scene.classList.remove('book-revealing');introExiting=false;
-   for(const animation of bookRevealAnimations)animation.cancel();bookRevealAnimations.length=0;
-  },zoom);
- },hold);
+ const scene=$('scene'),full=scene.getBoundingClientRect();
+ if(!reduced.matches){
+  scene.classList.add('book-revealing');introBook.style.transformOrigin='0 0';
+  const sx=full.width/page.width,sy=full.height/page.height;
+  const target=`matrix(${sx},0,0,${sy},${full.left-layoutLeft-pageX*sx},${full.top-layoutTop-pageY*sy})`;
+  const from=`translate(${page.left-full.left}px,${page.top-full.top}px) scale(${page.width/full.width},${page.height/full.height})`;
+  const easing='cubic-bezier(.22,.7,.2,1)';
+  bookRevealAnimations.push(scene.animate([{transform:from,borderRadius:'6px',opacity:.8},{transform:'translate(0px,0px) scale(1,1)',borderRadius:'0px',opacity:1}],{duration:zoom,easing,fill:'both'}));
+  // This starts on the click: pan to the right-hand page while enlarging it.
+  bookRevealAnimations.push(introBook.animate([{transform:initial,opacity:1},{transform:target,opacity:0}],{duration:zoom,easing,fill:'both'}));
+  bookRevealAnimations.push(bookIntro.animate([{opacity:1,offset:0},{opacity:1,offset:.2},{opacity:0,offset:1}],{duration:zoom,easing:'ease-in-out',fill:'both'}));
+ }
+ bookDropTimer=setTimeout(()=>{if(seedFlight)seedFlight.play();},hold);
+ bookRevealTimer=setTimeout(()=>{
+  bookIntro.classList.add('gone');scene.classList.remove('book-revealing');introExiting=false;
+  for(const animation of bookRevealAnimations)animation.cancel();bookRevealAnimations.length=0;
+ },zoom);
 }
 bookCover.onclick=revealTreeFromBook;$('startBtn').onclick=revealTreeFromBook;
 let bookTouchX=null;
