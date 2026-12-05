@@ -1244,7 +1244,7 @@ $('all').onclick=()=>{setStage(1);beginGuidedGrowth();};$('collapse').onclick=()
 let seedFlight=null;
 function returnOriginalSeed(){resetOakGrowth();if(seedFlight){seedFlight.cancel();seedFlight=null}originalSeed.className='intro-seed';originalSeed.removeAttribute('style');$('intro').prepend(originalSeed);const button=els.seed.querySelector('button');button.textContent='✦';els.seed.classList.remove('plant-flight')}
 const oldReset=$('reset').onclick;$('reset').onclick=()=>{returnOriginalSeed();oldReset()};
-$('startBtn').onclick=()=>{clearTimeout(plantTimer);const rect=originalSeed.getBoundingClientRect();originalSeed.className='intro-seed in-flight';document.body.append(originalSeed);Object.assign(originalSeed.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});$('intro').classList.add('gone');$('scene').classList.add('active');started=true;stage=0;expanded.clear();planting=true;layout();const seed=positions.seed;previous={};Object.keys(els).forEach(id=>{previous[id]={x:seed.x,y:seed.y};els[id].style.left=seed.x+'px';els[id].style.top=seed.y+'px'});els.seed.classList.add('plant-flight');$('viewport').scrollLeft=($('world').getBoundingClientRect().width-$('viewport').clientWidth)/2;render();const button=els.seed.querySelector('button');button.textContent='';const dest=button.getBoundingClientRect();const duration=reduced.matches?0:950;seedFlight=originalSeed.animate([{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'},{left:dest.left+'px',top:dest.top+'px',width:dest.width+'px',height:dest.height+'px'}],{duration,easing:'cubic-bezier(.42,0,.25,1)',fill:'forwards'});seedFlight.onfinish=()=>{seedFlight.cancel();seedFlight=null;originalSeed.removeAttribute('style');originalSeed.className='intro-seed landed';button.append(originalSeed);els.seed.classList.remove('plant-flight');setStage(1);beginGuidedGrowth();$('live').textContent='Roots established. The brand will grow in stages.'}};window.addEventListener('resize',()=>{if(started){oakResizing=true;render()}});
+$('startBtn').onclick=()=>{clearTimeout(plantTimer);const rect=originalSeed.getBoundingClientRect();originalSeed.className='intro-seed in-flight';document.body.append(originalSeed);Object.assign(originalSeed.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});if(!introExiting)$('intro').classList.add('gone');$('scene').classList.add('active');started=true;stage=0;expanded.clear();planting=true;layout();const seed=positions.seed;previous={};Object.keys(els).forEach(id=>{previous[id]={x:seed.x,y:seed.y};els[id].style.left=seed.x+'px';els[id].style.top=seed.y+'px'});els.seed.classList.add('plant-flight');$('viewport').scrollLeft=($('world').getBoundingClientRect().width-$('viewport').clientWidth)/2;render();const button=els.seed.querySelector('button');button.textContent='';const dest=button.getBoundingClientRect();const duration=reduced.matches?0:950;seedFlight=originalSeed.animate([{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'},{left:dest.left+'px',top:dest.top+'px',width:dest.width+'px',height:dest.height+'px'}],{duration,easing:'cubic-bezier(.42,0,.25,1)',fill:'forwards'});seedFlight.onfinish=()=>{seedFlight.cancel();seedFlight=null;originalSeed.removeAttribute('style');originalSeed.className='intro-seed landed';button.append(originalSeed);els.seed.classList.remove('plant-flight');setStage(1);beginGuidedGrowth();$('live').textContent='Roots established. The brand will grow in stages.'}};window.addEventListener('resize',()=>{if(started){oakResizing=true;render()}});
 // Each branch rotates at its own joint and inherits its parent’s complete motion.
 const breezeSprings=new Map();let breezePointer=null,breezeLast=0,oakGrowing=false;
 function motionPoint(id){return previous[id]||positions[id]}
@@ -1523,6 +1523,7 @@ mountMobile();
 let introExiting=false,introExitImage=null,introExitOverlay=null;
 const introExitFades=[];
 function restoreIntroExit(){
+ $('intro').querySelector('.intro-seed-placeholder')?.remove();
  for(const animation of introExitFades)animation.cancel();introExitFades.length=0;
  if(introExitImage){introExitImage.style.opacity='';introExitImage=null;}
  if(introExitOverlay){introExitOverlay.remove();introExitOverlay=null;}
@@ -1553,15 +1554,23 @@ const plantAfterIntroExit=$('startBtn').onclick;
 $('startBtn').onclick=async()=>{
  if(introExiting||started)return;
  introExiting=true;$('startBtn').disabled=true;
+ // Retain the seed's space so the title does not jump when the seed takes flight.
+ const slot=document.createElement('div'),seedStyle=getComputedStyle(originalSeed);
+ slot.className='intro-seed-placeholder';slot.setAttribute('aria-hidden','true');
+ Object.assign(slot.style,{width:originalSeed.offsetWidth+'px',height:originalSeed.offsetHeight+'px',margin:seedStyle.margin,flexShrink:'0',visibility:'hidden'});
+ originalSeed.before(slot);
+ let artworkExit=Promise.resolve();
  if(!reduced.matches){
   $('intro').classList.add('exiting');
   for(const element of $('intro').querySelectorAll('.intro-sub,.plant-btn')){
    introExitFades.push(element.animate([{opacity:1},{opacity:0}],{duration:280,easing:'ease-out',fill:'both'}));
   }
-  await eraseIntroArtwork();
+  artworkExit=eraseIntroArtwork();
  }
- // Keep the seed visible, then move it into the tree.
- plantAfterIntroExit();$('startBtn').disabled=false;introExiting=false;
+ // Start the drop on this click, alongside the title and copy exit animations.
+ plantAfterIntroExit();
+ await artworkExit;
+ $('intro').classList.add('gone');$('startBtn').disabled=false;introExiting=false;
 };
 const resetAfterIntroExit=$('reset').onclick;
 $('reset').onclick=()=>{restoreIntroExit();resetAfterIntroExit();};
