@@ -904,7 +904,7 @@ function updateBotanical(){
  function batch(){
   const start=performance.now();let done=false,count=0;
   do{const next=job.next();done=next.done;if(done)break;count++;}while(count<(synchronizedClusterGrowth()?8:4)&&performance.now()-start<3);
-  positionFoliage();
+  positionFoliage();queueMobileFraming();
   if(!done)foliageBuildFrame=requestAnimationFrame(batch);else{foliageBuildFrame=0;prepareClusterWave();scheduleShootGrowth();}
  }
  foliageBuildFrame=requestAnimationFrame(batch);
@@ -1153,7 +1153,7 @@ function updateLimbBark(force=false){
  }
 }
 
-function render(){syncGrowthFigures();const instantLayout=oakResizing;oakResizing=false;beginOakGrowth();clearPollen();$("world").classList.toggle("deep-growth",Object.values(data).some(n=>!n.environment&&depth(n.id)===2&&expanded.has(n.id)));layout();const seed=positions.seed;const trunk=$("trunk");const target={};Object.keys(els).forEach(id=>{let v=visible(id), el=els[id],p=positions[endpoint(id)];target[id]=p;el.classList.toggle('visible',v);el.inert=!v;el.setAttribute('aria-hidden',String(!v));let t=el.querySelector('button');if(data[id].children.length){t.setAttribute('aria-expanded',String(expanded.has(id)));t.setAttribute('aria-label',data[id].name+'; '+(expanded.has(id)?'collapse':'expand')+' and view details')}if(id==='seed'&&stage===1)t.setAttribute('aria-label','Grow trunk and branches');if(paths[id])paths[id].classList.toggle('hidden',!v)});cancelAnimationFrame(raf);let from={};Object.keys(target).forEach(id=>from[id]=previous[id]||target[id]);let start=performance.now();function frame(now){let t=(reduced.matches||instantLayout)?1:Math.min(1,(now-start)/650),e=1-Math.pow(1-t,3);Object.keys(target).forEach(id=>{previous[id]={x:from[id].x+(target[id].x-from[id].x)*e,y:from[id].y+(target[id].y-from[id].y)*e};els[id].style.left=previous[id].x+"px";els[id].style.top=previous[id].y+"px";});updateOakTrunk(e);Object.keys(paths).forEach(id=>paths[id].setAttribute('d',curve(previous[data[id].parent],previous[id],id)));positionFoliage();positionRootlets();updateLimbBark(t>=1);if(t<1)raf=requestAnimationFrame(frame);else{finishOakGrowth();drawPollen();}placeTip()}raf=requestAnimationFrame(frame);updateBotanical();document.querySelectorAll('#stages button').forEach((b,i)=>b.classList.toggle('active',i===stage));highlight();$('live').textContent='Tree updated. '+Object.keys(els).filter(visible).length+' elements visible.';if(selected){if(!data[selected].environment&&!visible(selected))closeDetail();else{updateGrow();placeTip()}}}
+function render(){syncGrowthFigures();const instantLayout=oakResizing;oakResizing=false;beginOakGrowth();clearPollen();$("world").classList.toggle("deep-growth",Object.values(data).some(n=>!n.environment&&depth(n.id)===2&&expanded.has(n.id)));layout();const seed=positions.seed;const trunk=$("trunk");const target={};Object.keys(els).forEach(id=>{let v=visible(id), el=els[id],p=positions[endpoint(id)];target[id]=p;el.classList.toggle('visible',v);el.inert=!v;el.setAttribute('aria-hidden',String(!v));let t=el.querySelector('button');if(data[id].children.length){t.setAttribute('aria-expanded',String(expanded.has(id)));t.setAttribute('aria-label',data[id].name+'; '+(expanded.has(id)?'collapse':'expand')+' and view details')}if(id==='seed'&&stage===1)t.setAttribute('aria-label','Grow trunk and branches');if(paths[id])paths[id].classList.toggle('hidden',!v)});cancelAnimationFrame(raf);let from={};Object.keys(target).forEach(id=>from[id]=previous[id]||target[id]);let start=performance.now();function frame(now){let t=(reduced.matches||instantLayout)?1:Math.min(1,(now-start)/650),e=1-Math.pow(1-t,3);Object.keys(target).forEach(id=>{previous[id]={x:from[id].x+(target[id].x-from[id].x)*e,y:from[id].y+(target[id].y-from[id].y)*e};els[id].style.left=previous[id].x+"px";els[id].style.top=previous[id].y+"px";});updateOakTrunk(e);Object.keys(paths).forEach(id=>paths[id].setAttribute('d',curve(previous[data[id].parent],previous[id],id)));positionFoliage();positionRootlets();updateLimbBark(t>=1);queueMobileFraming();if(t<1)raf=requestAnimationFrame(frame);else{finishOakGrowth();drawPollen();}placeTip()}raf=requestAnimationFrame(frame);updateBotanical();document.querySelectorAll('#stages button').forEach((b,i)=>b.classList.toggle('active',i===stage));highlight();$('live').textContent='Tree updated. '+Object.keys(els).filter(visible).length+' elements visible.';if(selected){if(!data[selected].environment&&!visible(selected))closeDetail();else{updateGrow();placeTip()}}}
 function relations(id){return links.filter(l=>l[0]===id||l[1]===id).map(l=>({id:l[0]===id?l[1]:l[0],label:l[2]}))}function highlight(){Object.entries(els).forEach(([id,el])=>{el.classList.toggle('selected',id===selected);el.classList.remove('related')})}
 let pollenTimer=0;
 function clearPollen(){clearTimeout(pollenTimer);$('pollen').replaceChildren()}
@@ -1246,7 +1246,7 @@ function queueClose(){clearTimeout(tipTimer);tipTimer=setTimeout(closeDetail,170
 function bindTip(b,id){if(data[id]?.environment)return;b.setAttribute('aria-describedby','detail');b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')openDetail(id,b)});b.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')queueClose()});b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))openDetail(id,b)});b.addEventListener('blur',queueClose)}
 $('detail').addEventListener('pointerenter',()=>clearTimeout(tipTimer));$('detail').addEventListener('pointerleave',queueClose);$('viewport').addEventListener('scroll',placeTip);window.addEventListener('resize',placeTip);document.addEventListener('pointerdown',e=>{if(!e.target.closest('#detail,.tree-node,.environment'))closeDetail()});
 $('grow').onclick=()=>toggle(selected);$('close').onclick=closeDetail;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
-const stages=['Seed','Roots','Branching Out','Deeper Roots','Propagation','Canopy'];function setStage(i){$('world').classList.remove('canopy-complete');stopGuidedGrowth();clearTimeout(plantTimer);planting=false;stage=i;woodGrowthStage=i;expanded.clear();if(i>=1)expanded.add('seed');if(i>=3)roots.forEach(x=>expanded.add(x));if(i>=4)main.forEach(x=>expanded.add(x));if(i>=5)Object.values(data).filter(n=>!n.environment&&n.children.length).forEach(n=>expanded.add(n.id));document.querySelectorAll('#stages button').forEach((button,index)=>button.classList.toggle('completed-step',index<i));render();startStepFill(i,i===2?10000:8000)};stages.forEach((n,i)=>{let b=document.createElement('button');b.style.setProperty('--progress-color',['#796044','#806447','#85744f','#7e8156','#718756','#5f804d'][i]);b.textContent=n;b.onclick=()=>setStage(i);$('stages').append(b)});
+const stages=['Seed','Roots','Branching Out','Deeper Roots','Propagation','Canopy'];function setStage(i){$('world').classList.remove('canopy-complete');stopGuidedGrowth();clearTimeout(plantTimer);planting=false;stage=i;woodGrowthStage=i;if(mobileMounted)mobileIsFit=true;expanded.clear();if(i>=1)expanded.add('seed');if(i>=3)roots.forEach(x=>expanded.add(x));if(i>=4)main.forEach(x=>expanded.add(x));if(i>=5)Object.values(data).filter(n=>!n.environment&&n.children.length).forEach(n=>expanded.add(n.id));document.querySelectorAll('#stages button').forEach((button,index)=>button.classList.toggle('completed-step',index<i));render();startStepFill(i,i===2?10000:8000)};stages.forEach((n,i)=>{let b=document.createElement('button');b.style.setProperty('--progress-color',['#796044','#806447','#85744f','#7e8156','#718756','#5f804d'][i]);b.textContent=n;b.onclick=()=>setStage(i);$('stages').append(b)});
 // Roots and branches share the seed; the guided roots stage filters only the upper limbs.
 const baseVisible=visible;visible=function(id){if(id==='seed')return true;if(stage===1&&main.includes(id))return false;return baseVisible(id)};
 $('all').onclick=()=>{setStage(1);beginGuidedGrowth();};$('collapse').onclick=()=>setStage(0);$('poll').onclick=()=>{poll=!poll;$('poll').setAttribute('aria-pressed',String(poll));highlight();drawPollen()};$('reset').onclick=()=>{clearTimeout(plantTimer);planting=false;closeDetail();poll=false;clearPollen();$('poll').setAttribute('aria-pressed','false');setStage(0);$('intro').classList.remove('gone');$('scene').classList.remove('active');started=false};const originalSeed=document.querySelector('.intro-seed');
@@ -1479,25 +1479,69 @@ const mobileParts=[document.querySelector('.plate-heading'),document.querySelect
 const mobileHint=document.createElement('p');mobileHint.className='mobile-nav-hint';mobileHint.textContent='Tap a panel to zoom · swipe to explore';
 for(const caption of document.querySelectorAll('.figure-caption')){const note=document.createElement('p');note.innerHTML=caption.innerHTML;mobileAbout.append(note)}
 const mobileHomes=mobileParts.map(element=>{const marker=document.createComment('desktop location');element.before(marker);return marker});
+let mobileCamera=null,mobileCameraFrame=0,mobileCameraLast=0;
 function setMobileScale(next,focus){
  const viewport=$('viewport'),world=$('world');
- const center=focus||{x:(viewport.scrollLeft+viewport.clientWidth/2)/mobileScale,y:(viewport.scrollTop+viewport.clientHeight/2)/mobileScale};
- mobileScale=Math.max(.2,Math.min(1.3,next));
- world.style.transform=`scale(${mobileScale})`;
+ const center=focus||mobileCamera||{x:(viewport.scrollLeft+viewport.clientWidth/2)/mobileScale,y:(viewport.scrollTop+viewport.clientHeight/2)/mobileScale};
+ if(mobileCameraFrame)cancelAnimationFrame(mobileCameraFrame);mobileCameraFrame=0;mobileCamera=null;
+ mobileScale=Math.max(.08,Math.min(1.3,next));
+ worldSpace.style.overflow='visible';world.style.transform=`scale(${mobileScale})`;
  worldSpace.style.width=mobileWorldWidth*mobileScale+'px';worldSpace.style.height=mobileWorldHeight*mobileScale+'px';
  mobileToolbar.querySelector('output').textContent=Math.round(mobileScale*100)+'%';
  viewport.scrollLeft=Math.max(0,center.x*mobileScale-viewport.clientWidth/2);viewport.scrollTop=Math.max(0,center.y*mobileScale-viewport.clientHeight/2);
  closeDetail();
 }
+function mobileTreeBounds(){
+ let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+ const include=(x,y,w,h)=>{if(![x,y,w,h].every(Number.isFinite))return;left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x+w);bottom=Math.max(bottom,y+h);};
+ for(const [id,el] of Object.entries(els)){
+  if(!visible(id))continue;const p=motionPoint(id);if(!p)continue;
+  const w=el.offsetWidth,h=el.offsetHeight;include(p.x-w/2,p.y-h/2,w,h);
+  const path=paths[id];if(path){const box=path.getBBox();include(box.x,box.y,box.width,box.height);}
+ }
+ const seed=motionPoint('seed');
+ if(seed&&stage===1)include(seed.x-28,seed.y-105,56,105);
+ for(const [id,group] of foliageGroups){
+  if(!visible(id)||!visualStates.leaves)continue;
+  const box=group.getBBox(),anchor=foliageAnchor(id);include(anchor.x+box.x,anchor.y+box.y,box.width,box.height);
+ }
+ for(const el of growthFigures.values())if(!el.hidden)include(el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight);
+ if(!Number.isFinite(left))return null;
+ return {x:(left+right)/2,y:(top+bottom)/2,width:Math.max(120,right-left),height:Math.max(150,bottom-top)};
+}
+function queueMobileFraming(){
+ if(!mobileMounted||!mobileIsFit||!started||planting||mobileCameraFrame)return;
+ mobileCameraFrame=requestAnimationFrame(frameMobileTree);
+}
+function frameMobileTree(now){
+ mobileCameraFrame=0;
+ if(!mobileMounted||!mobileIsFit||!started||planting)return;
+ const viewport=$('viewport'),width=viewport.clientWidth,height=viewport.clientHeight;
+ if(!width||!height)return;
+ const bounds=mobileTreeBounds();if(!bounds)return;
+ const target={x:bounds.x,y:bounds.y,scale:Math.min(1.1,(width-32)/(bounds.width+32),(height-32)/(bounds.height+32))};
+ target.scale=Math.max(.04,target.scale);
+ const elapsed=Math.min(64,Math.max(1,now-(mobileCameraLast||now-16)));mobileCameraLast=now;
+ const blend=reduced.matches||!mobileCamera?1:1-Math.exp(-elapsed/110);
+ if(!mobileCamera)mobileCamera={...target};
+ for(const key of ['x','y','scale'])mobileCamera[key]+=(target[key]-mobileCamera[key])*blend;
+ mobileScale=mobileCamera.scale;
+ worldSpace.style.overflow='hidden';worldSpace.style.width=width+'px';worldSpace.style.height=height+'px';
+ $('world').style.transform=`translate(${width/2-mobileCamera.x*mobileScale}px,${height/2-mobileCamera.y*mobileScale}px) scale(${mobileScale})`;
+ viewport.scrollLeft=0;viewport.scrollTop=0;
+ const output=mobileToolbar.querySelector('output'),label=Math.round(mobileScale*100)+'%';if(output.textContent!==label)output.textContent=label;
+ const unsettled=Math.abs(target.x-mobileCamera.x)+Math.abs(target.y-mobileCamera.y)>.3||Math.abs(target.scale-mobileScale)>.0005;
+ if(unsettled||oakGrowing||foliageBuildFrame||shootGrowthQueue.length||activeShootGrowth.size)queueMobileFraming();
+}
 function fitMobileTree(){
  const viewport=$('viewport');if(!viewport.clientWidth||!viewport.clientHeight)return;
  mobileIsFit=true;
- // Reflow the branches into portrait proportions instead of scaling a landscape drawing.
  const height=Math.max(1000,Math.min(2400,Math.round(mobileWorldWidth*viewport.clientHeight/viewport.clientWidth)));
  const changed=height!==mobileWorldHeight;mobileWorldHeight=height;
  $('world').style.setProperty('--mobile-world-height',height+'px');
- setMobileScale(Math.min(viewport.clientWidth/mobileWorldWidth,viewport.clientHeight/mobileWorldHeight),{x:mobileWorldWidth/2,y:mobileWorldHeight/2});
+ if(!started){setMobileScale(Math.min(viewport.clientWidth/mobileWorldWidth,viewport.clientHeight/mobileWorldHeight),{x:mobileWorldWidth/2,y:mobileWorldHeight/2});mobileCamera={x:mobileWorldWidth/2,y:mobileWorldHeight/2,scale:mobileScale};}
  if(changed&&started&&!planting){oakResizing=true;render();}
+ queueMobileFraming();
 }
 function mountMobile(){
  if(mobileMedia.matches&&!mobileMounted){
@@ -1507,7 +1551,7 @@ function mountMobile(){
   if(started)fitMobileTree();
  }else if(!mobileMedia.matches&&mobileMounted){
   mobileMounted=false;mobileParts.forEach((element,i)=>mobileHomes[i].after(element));
-  worldSpace.before($('world'));worldSpace.remove();mobileHeader.remove();mobileToolbar.remove();$('world').classList.remove('mobile-world');$('world').style.transform='';mobileScale=1;
+  worldSpace.before($('world'));worldSpace.remove();mobileHeader.remove();mobileToolbar.remove();$('world').classList.remove('mobile-world');$('world').style.transform='';mobileScale=1;mobileCamera=null;
   if(started)render();
  }
 }
@@ -1526,6 +1570,7 @@ $('startBtn').onclick=()=>{if(mobileMounted){$('scene').classList.add('active');
 mobileMedia.addEventListener('change',mountMobile);
 window.addEventListener('resize',()=>{if(mobileMounted&&started&&mobileIsFit)fitMobileTree()});
 mobileAbout.addEventListener('toggle',()=>{if(mobileMounted&&started&&mobileIsFit)fitMobileTree()});
+new ResizeObserver(()=>queueMobileFraming()).observe($('viewport'));
 mountMobile();
 
 
