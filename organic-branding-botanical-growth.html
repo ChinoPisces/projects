@@ -1679,7 +1679,7 @@ bookLeft.setAttribute('aria-hidden','true');bookRight.setAttribute('aria-hidden'
 const bookCover=document.createElement('button');bookCover.type='button';bookCover.className='book-cover';bookCover.setAttribute('aria-label','Plant the seed');
 bookTitle.querySelectorAll('source').forEach(source=>source.remove());
 const bookOpenLabel=document.createElement('span');bookOpenLabel.className='book-open-label';bookOpenLabel.textContent='Plant the Seed';
-bookCover.append(originalSeed,bookTitle,bookCopy,bookOpenLabel);introBook.append(bookLeft,bookRight,bookCover);bookIntro.append(introBook);bookIntro.classList.add('book-intro');$('startBtn').hidden=true;
+bookCover.append(originalSeed,bookTitle,bookCopy,bookOpenLabel);introBook.append(bookRight,bookCover);bookIntro.append(introBook);bookIntro.classList.add('book-intro');$('startBtn').hidden=true;
 let bookOpening=false,bookDropTimer=0,bookRevealTimer=0;
 const bookRevealAnimations=[];
 function revealTreeFromBook(){
@@ -1704,12 +1704,8 @@ function revealTreeFromBook(){
   const targetX=full.left+full.width/2-layoutLeft-(pageX+page.width/2)*scale;
   const targetY=full.top+full.height/2-layoutTop-(pageY+page.height/2)*scale;
   const target=`matrix(${scale},0,0,${scale},${targetX},${targetY})`;
-  const sceneScale=Math.min(page.width/full.width,page.height/full.height);
-  const sceneX=page.left+page.width/2-full.left-full.width*sceneScale/2;
-  const sceneY=page.top+page.height/2-full.top-full.height*sceneScale/2;
-  const from=`translate(${sceneX}px,${sceneY}px) scale(${sceneScale})`;
   const easing='cubic-bezier(.42,0,1,1)';
-  bookRevealAnimations.push(scene.animate([{transform:from,borderRadius:'6px',opacity:.8},{transform:'translate(0px,0px) scale(1)',borderRadius:'0px',opacity:1}],{duration:zoom,easing,fill:'both'}));
+  bookRevealAnimations.push(scene.animate([{opacity:0},{opacity:1}],{duration:zoom,easing:'ease-in-out',fill:'both'}));
   // This starts on the click: pan to the right-hand page while enlarging it.
   bookRevealAnimations.push(introBook.animate([{transform:initial,opacity:1},{transform:target,opacity:0}],{duration:zoom,easing,fill:'both'}));
   for(const animation of bookRevealAnimations)animation.startTime=zoomClickTime;
