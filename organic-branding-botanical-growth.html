@@ -1683,6 +1683,7 @@ bookCover.append(originalSeed,bookTitle,bookCopy,bookOpenLabel);introBook.append
 let bookOpening=false,bookDropTimer=0,bookRevealTimer=0;
 const bookRevealAnimations=[];
 function revealTreeFromBook(){
+ const zoomClickTime=document.timeline.currentTime;
  if(bookOpening||started)return;
  bookOpening=true;bookCover.disabled=true;introExiting=true;
  const rect=originalSeed.getBoundingClientRect();
@@ -1703,10 +1704,11 @@ function revealTreeFromBook(){
   const sx=full.width/page.width,sy=full.height/page.height;
   const target=`matrix(${sx},0,0,${sy},${full.left-layoutLeft-pageX*sx},${full.top-layoutTop-pageY*sy})`;
   const from=`translate(${page.left-full.left}px,${page.top-full.top}px) scale(${page.width/full.width},${page.height/full.height})`;
-  const easing='cubic-bezier(.22,.7,.2,1)';
+  const easing='cubic-bezier(.05,.85,.2,1)';
   bookRevealAnimations.push(scene.animate([{transform:from,borderRadius:'6px',opacity:.8},{transform:'translate(0px,0px) scale(1,1)',borderRadius:'0px',opacity:1}],{duration:zoom,easing,fill:'both'}));
   // This starts on the click: pan to the right-hand page while enlarging it.
   bookRevealAnimations.push(introBook.animate([{transform:initial,opacity:1},{transform:target,opacity:0}],{duration:zoom,easing,fill:'both'}));
+  for(const animation of bookRevealAnimations)animation.startTime=zoomClickTime;
   bookRevealAnimations.push(bookIntro.animate([{opacity:1,offset:0},{opacity:1,offset:.2},{opacity:0,offset:1}],{duration:zoom,easing:'ease-in-out',fill:'both'}));
  }
  bookDropTimer=setTimeout(()=>{if(seedFlight)seedFlight.play();},hold);
