@@ -1701,11 +1701,16 @@ function revealTreeFromBook(){
  const scene=$('scene'),full=scene.getBoundingClientRect();
  if(!reduced.matches){
   scene.classList.add('book-revealing');introBook.style.transformOrigin='0 0';
-  const sx=full.width/page.width,sy=full.height/page.height;
-  const target=`matrix(${sx},0,0,${sy},${full.left-layoutLeft-pageX*sx},${full.top-layoutTop-pageY*sy})`;
-  const from=`translate(${page.left-full.left}px,${page.top-full.top}px) scale(${page.width/full.width},${page.height/full.height})`;
+  const scale=Math.max(full.width/page.width,full.height/page.height);
+  const targetX=full.left+full.width/2-layoutLeft-(pageX+page.width/2)*scale;
+  const targetY=full.top+full.height/2-layoutTop-(pageY+page.height/2)*scale;
+  const target=`matrix(${scale},0,0,${scale},${targetX},${targetY})`;
+  const sceneScale=Math.min(page.width/full.width,page.height/full.height);
+  const sceneX=page.left+page.width/2-full.left-full.width*sceneScale/2;
+  const sceneY=page.top+page.height/2-full.top-full.height*sceneScale/2;
+  const from=`translate(${sceneX}px,${sceneY}px) scale(${sceneScale})`;
   const easing='cubic-bezier(.05,.85,.2,1)';
-  bookRevealAnimations.push(scene.animate([{transform:from,borderRadius:'6px',opacity:.8},{transform:'translate(0px,0px) scale(1,1)',borderRadius:'0px',opacity:1}],{duration:zoom,easing,fill:'both'}));
+  bookRevealAnimations.push(scene.animate([{transform:from,borderRadius:'6px',opacity:.8},{transform:'translate(0px,0px) scale(1)',borderRadius:'0px',opacity:1}],{duration:zoom,easing,fill:'both'}));
   // This starts on the click: pan to the right-hand page while enlarging it.
   bookRevealAnimations.push(introBook.animate([{transform:initial,opacity:1},{transform:target,opacity:0}],{duration:zoom,easing,fill:'both'}));
   for(const animation of bookRevealAnimations)animation.startTime=zoomClickTime;
