@@ -773,6 +773,7 @@ function captureLeafBudGrowth(){
   const sprout=foliageGroups.get(id)?.querySelector('.deep-tip-sprout');
   if(!sprout?.sproutPoints)continue;
   sprout.sproutFrom=sprout.sproutPoints.map(arc=>arc.map(p=>p.slice()));
+  sprout.sproutWidthFrom=sprout.sproutWidth??1.5;
   sprout.sproutTransition=youngSproutTransition+1;
   if(sprout.sproutMode!=='young'||!data[id].children.some(visible))continue;
   const parent=motionPoint(id);
@@ -843,8 +844,9 @@ function updateYoungSprout(progress){
   group.sproutLeafFrom=group.sproutLeaves||initialLeaves.map(p=>[0,0,p[2]]);group.sproutMode=mode;
  }
  const ease=reduced.matches?1:progress;
- const points=branched?target:target.map((arc,j)=>arc.map((p,i)=>[group.sproutFrom[j][i][0]+(p[0]-group.sproutFrom[j][i][0])*ease,group.sproutFrom[j][i][1]+(p[1]-group.sproutFrom[j][i][1])*ease]));
- if(!branched)connectSproutForks(points,group.sproutFrom,target,ease);
+ const points=target.map((arc,j)=>arc.map((p,i)=>[group.sproutFrom[j][i][0]+(p[0]-group.sproutFrom[j][i][0])*ease,group.sproutFrom[j][i][1]+(p[1]-group.sproutFrom[j][i][1])*ease]));
+ if(branched)points.forEach((arc,j)=>{arc[steps]=target[j][steps].slice();});
+ connectSproutForks(points,group.sproutFrom,target,ease);
  group.sproutPoints=points;
  const stalks=[...group.children].slice(0,3),leaves=[...group.children].slice(3),sizes=[.64,.67,.54,.55];
  group.sproutWidth=group.sproutWidthFrom+((branched?1.1:2.5)-group.sproutWidthFrom)*ease;
@@ -1124,7 +1126,7 @@ function syncDeepTipSprouts(){
   sprout.style.display='';
   const anchor=foliageAnchor(id);sprout.setAttribute('transform',`translate(${b.x-anchor.x},${b.y-anchor.y})`);
   if(sprout.sproutMode!==mode||sprout.sproutTransition!==youngSproutTransition){
-   if(sprout.sproutTransition!==youngSproutTransition)sprout.sproutFrom=sprout.sproutPoints.map(arc=>arc.map(p=>p.slice()));
+   if(sprout.sproutTransition!==youngSproutTransition){sprout.sproutFrom=sprout.sproutPoints.map(arc=>arc.map(p=>p.slice()));sprout.sproutWidthFrom=sprout.sproutWidth??1.5;}
    sprout.sproutTransition=youngSproutTransition;sprout.sproutMode=mode;
   }
   let target=young;
@@ -1139,26 +1141,28 @@ function syncDeepTipSprouts(){
   const progress=sprout.sproutFrom?(reduced.matches?1:leafBudProgress):1;
   const ease=progress;
   const points=target.map((arc,j)=>arc.map((p,i)=>sprout.sproutFrom?[sprout.sproutFrom[j][i][0]+(p[0]-sprout.sproutFrom[j][i][0])*ease,sprout.sproutFrom[j][i][1]+(p[1]-sprout.sproutFrom[j][i][1])*ease]:p));
-  if(mode==='branches')points.forEach((arc,j)=>{
-   const end=target[j][steps],before=target[j][steps-1];
-   arc[steps]=end.slice(); // The leaf and the actual wood share this exact endpoint.
+  points.forEach((arc,j)=>{
+   const targetEnd=target[j][steps],before=target[j][steps-1];
+   if(mode==='branches')arc[steps]=targetEnd.slice();
+   const end=arc[steps]; // Both directions keep the leaf on the displayed stem tip.
    if(!sprout.sproutFrom)return;
    const from=sprout.sproutFrom[j],oldEnd=from[steps],oldBefore=from[steps-1];
    const startAngle=Math.atan2(oldEnd[1]-oldBefore[1],oldEnd[0]-oldBefore[0]);
-   const endAngle=Math.atan2(end[1]-before[1],end[0]-before[0]);
+   const endAngle=Math.atan2(targetEnd[1]-before[1],targetEnd[0]-before[0]);
    const turn=Math.atan2(Math.sin(endAngle-startAngle),Math.cos(endAngle-startAngle));
    const angle=startAngle+turn*ease;
    const oldLength=Math.hypot(oldEnd[0]-oldBefore[0],oldEnd[1]-oldBefore[1]);
-   const length=oldLength+(Math.hypot(end[0]-before[0],end[1]-before[1])-oldLength)*ease;
+   const length=oldLength+(Math.hypot(targetEnd[0]-before[0],targetEnd[1]-before[1])-oldLength)*ease;
    arc[steps-1]=[end[0]-Math.cos(angle)*length,end[1]-Math.sin(angle)*length];
   });
   connectSproutForks(points,sprout.sproutFrom,target,ease);
   sprout.sproutPoints=points;
   const growth=sprout.firstElementChild,stems=growth.querySelectorAll('.tip-sprout-stem'),leaves=[...growth.children].filter(el=>el.tagName.toLowerCase()==='g');
   const sizes=[.56,.64,.53];
+  sprout.sproutWidth=(sprout.sproutWidthFrom??1.5)+((mode==='young'?1.5:1.1)-(sprout.sproutWidthFrom??1.5))*ease;
   points.forEach((arc,j)=>{
    stems[j].setAttribute('d',arc.map((p,i)=>(i?'L':'M')+p[0].toFixed(2)+','+p[1].toFixed(2)).join(''));
-   stems[j].setAttribute('stroke',mode==='young'?'#74804f':'#686446');stems[j].setAttribute('stroke-width',mode==='young'?'1.5':'1.1');
+   stems[j].setAttribute('stroke',mode==='young'?'#74804f':'#686446');stems[j].setAttribute('stroke-width',String(sprout.sproutWidth));
    const end=arc[steps],before=arc[steps-1],leafAngle=Math.atan2(end[1]-before[1],end[0]-before[0])*180/Math.PI+90;
    leaves[j].setAttribute('transform',`translate(${end[0]},${end[1]}) rotate(${leafAngle}) scale(${sizes[j]*.88})`);
   });
