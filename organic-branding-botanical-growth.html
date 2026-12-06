@@ -562,7 +562,6 @@ function woodGeometry(a,b,id){
 }
 function computeWoodGeometry(a,b,id){
  if(main.includes(id)){a={x:a.x,y:a.y-oakTrunkHeight}}
- const bud=leafBudGrowth.get(id);if(bud)a={x:bud.x+(a.x-bud.x)*leafBudProgress,y:bud.y+(a.y-bud.y)*leafBudProgress};
  let dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<1)return {a,b,c1:a,c2:b,base:0,tip:0};
  let d=depth(id),base=(d===1?34:d===2?13:3.5),tip=(d===1?12:d===2?3.5:1.0);base*=Math.min(1,len/80);if(!roots.includes(id)&&!roots.includes(data[id].parent)){base*=oakMaturity;tip*=oakMaturity;}
  let arch=Math.min(140,Math.max(24,Math.abs(dx)*.28+Math.abs(dy)*.14));
@@ -764,32 +763,19 @@ function updateOakTrunk(progress){
 
 
 function captureLeafBudGrowth(){
- const next=new Map();
- // Preserve an interrupted shoot's current attachment before retargeting it.
- if(stage!==0&&leafBudProgress<1)for(const [id,bud] of leafBudGrowth){
-  const parent=motionPoint(data[id].parent);if(!parent)continue;
-  const joint={x:parent.x,y:parent.y-(main.includes(id)?oakTrunkHeight:0)};
-  next.set(id,{x:bud.x+(joint.x-bud.x)*leafBudProgress,y:bud.y+(joint.y-bud.y)*leafBudProgress});
- }
- const attach=(id,x,y)=>{next.set(id,{x,y});previous[id]={x,y};};
+ // Only seed new endpoints. Branch bases always remain joined to their parent.
  const seed=motionPoint('seed'),first=$('young-tree-sprout');
  if(stage!==0&&seed&&first?.sproutMode==='young'&&main.some(visible)&&first.sproutLeaves){
-  const leaves=[0,3,1],sizes=[.64,.55,.67];
-  main.forEach((id,j)=>{
-   const leaf=first.sproutLeaves[leaves[j]],angle=leaf[2]*Math.PI/180,reach=32*sizes[j]*.88;
-   attach(id,seed.x+leaf[0]+Math.sin(angle)*reach,seed.y-18+leaf[1]-Math.cos(angle)*reach);
-  });
+  const leaves=[0,3,1];
+  main.forEach((id,j)=>{const leaf=first.sproutLeaves[leaves[j]];previous[id]={x:seed.x+leaf[0],y:seed.y-18+leaf[1]};});
  }
  for(const id of main){
   const sprout=foliageGroups.get(id)?.querySelector('.deep-tip-sprout');
   if(sprout?.sproutMode!=='young'||!sprout.sproutPoints||!data[id].children.some(visible))continue;
-  const parent=motionPoint(id),sizes=[.56,.64,.53];
-  data[id].children.forEach((child,j)=>{
-   const arc=sprout.sproutPoints[j],tip=arc[arc.length-1],before=arc[arc.length-2],dx=tip[0]-before[0],dy=tip[1]-before[1],m=Math.hypot(dx,dy)||1,reach=32*sizes[j]*.88;
-   attach(child,parent.x+tip[0]+dx/m*reach,parent.y+tip[1]+dy/m*reach);
-  });
+  const parent=motionPoint(id);
+  data[id].children.forEach((child,j)=>{const arc=sprout.sproutPoints[j],tip=arc[arc.length-1];previous[child]={x:parent.x+tip[0],y:parent.y+tip[1]};});
  }
- leafBudGrowth=next;leafBudProgress=0;
+ leafBudGrowth.clear();leafBudProgress=0;
 }
 function updateYoungSprout(progress){
  let group=$('young-tree-sprout');
@@ -815,16 +801,16 @@ function updateYoungSprout(progress){
     else if(id==='digital')arc.push([18.10,-50.97]);
     else arc.push([-9*u*u*t+15*u*t*t,-60*u*u*t-126*u*t*t-76*t*t*t]);
    }
-   else{const p=gnarledBranchPoint(positions.seed,positions[id],id,t);arc.push([p.x-positions.seed.x,p.y-positions.seed.y+18]);}
+   else{const p=gnarledBranchPoint(seed,motionPoint(id),id,t);arc.push([p.x-seed.x,p.y-seed.y+18]);}
   }
   target.push(arc);
  }
  const initialLeaves=[[0,-25,-65],[1,-43,65],[0,-61,-48],[0,-76,0]],targets=initialLeaves.map(p=>p.slice());
  if(branched){
-  const branches=[0,2,0,1],along=[.64,.76,.9,1];
+  const branches=[0,2,1,1],along=[1,1,.8,1];
   targets.forEach((leaf,i)=>{
-   const id=main[branches[i]],p=gnarledBranchPoint(positions.seed,positions[id],id,along[i]);
-   leaf[0]=p.x-positions.seed.x;leaf[1]=p.y-positions.seed.y+18;leaf[2]=Math.atan2(p.vy,p.vx)*180/Math.PI+90;
+   const id=main[branches[i]],p=gnarledBranchPoint(seed,motionPoint(id),id,along[i]);
+   leaf[0]=p.x-seed.x;leaf[1]=p.y-seed.y+18;leaf[2]=Math.atan2(p.vy,p.vx)*180/Math.PI+90;
   });
  }
  if(group.sproutMode!==mode||group.sproutTransition!==youngSproutTransition){
@@ -833,14 +819,14 @@ function updateYoungSprout(progress){
   group.sproutLeafFrom=group.sproutLeaves||initialLeaves.map(p=>[0,0,p[2]]);group.sproutMode=mode;
  }
  const ease=reduced.matches?1:progress;
- const points=target.map((arc,j)=>arc.map((p,i)=>[group.sproutFrom[j][i][0]+(p[0]-group.sproutFrom[j][i][0])*ease,group.sproutFrom[j][i][1]+(p[1]-group.sproutFrom[j][i][1])*ease]));
+ const points=branched?target:target.map((arc,j)=>arc.map((p,i)=>[group.sproutFrom[j][i][0]+(p[0]-group.sproutFrom[j][i][0])*ease,group.sproutFrom[j][i][1]+(p[1]-group.sproutFrom[j][i][1])*ease]));
  group.sproutPoints=points;
  const stalks=[...group.children].slice(0,3),leaves=[...group.children].slice(3),sizes=[.64,.67,.54,.55];
  group.sproutWidth=group.sproutWidthFrom+((branched?1.1:2.5)-group.sproutWidthFrom)*ease;
  points.forEach((arc,j)=>{stalks[j].setAttribute('d',arc.map((p,i)=>(i?'L':'M')+p[0].toFixed(2)+','+p[1].toFixed(2)).join(''));stalks[j].setAttribute('stroke',branched?'#686446':'#748650');stalks[j].setAttribute('stroke-width',String(group.sproutWidth));});
  group.sproutLeaves=targets.map((p,i)=>{
   const from=group.sproutLeafFrom[i],turn=((p[2]-from[2]+540)%360)-180;
-  const next=[from[0]+(p[0]-from[0])*ease,from[1]+(p[1]-from[1])*ease,from[2]+turn*ease];
+  const next=[branched?p[0]:from[0]+(p[0]-from[0])*ease,branched?p[1]:from[1]+(p[1]-from[1])*ease,from[2]+turn*ease];
   leaves[i].setAttribute('transform',`translate(${next[0]},${next[1]}) rotate(${next[2]}) scale(${sizes[i]*.88})`);return next;
  });
 }
@@ -1110,20 +1096,21 @@ function syncDeepTipSprouts(){
    sprout.sproutPoints=young;sprout.sproutMode='young';foliage.append(sprout);
   }
   sprout.style.display='';
+  const anchor=foliageAnchor(id);sprout.setAttribute('transform',`translate(${b.x-anchor.x},${b.y-anchor.y})`);
   if(sprout.sproutMode!==mode){
    sprout.sproutFrom=sprout.sproutPoints.map(points=>points.map(p=>p.slice()));sprout.sproutStart=now;sprout.sproutMode=mode;
   }
   let target=young;
   if(mode==='branches'){
    target=data[id].children.map(child=>{
-    const origin=positions[id],end=positions[child],geometry=woodGeometry(origin,end,child),points=[];
+    const origin=b,end=motionPoint(child),geometry=woodGeometry(origin,end,child),points=[];
     for(let i=0;i<=steps;i++){const p=gnarledBranchPoint(origin,end,child,i/steps,geometry);points.push([p.x-origin.x,p.y-origin.y]);}
     return points;
    });
   }
   const progress=sprout.sproutFrom?(reduced.matches?1:Math.min(1,(now-sprout.sproutStart)/650)):1;
   const ease=1-Math.pow(1-progress,3);
-  const points=target.map((arc,j)=>arc.map((p,i)=>sprout.sproutFrom?[sprout.sproutFrom[j][i][0]+(p[0]-sprout.sproutFrom[j][i][0])*ease,sprout.sproutFrom[j][i][1]+(p[1]-sprout.sproutFrom[j][i][1])*ease]:p));
+  const points=mode==='branches'?target:target.map((arc,j)=>arc.map((p,i)=>sprout.sproutFrom?[sprout.sproutFrom[j][i][0]+(p[0]-sprout.sproutFrom[j][i][0])*ease,sprout.sproutFrom[j][i][1]+(p[1]-sprout.sproutFrom[j][i][1])*ease]:p));
   sprout.sproutPoints=points;
   const growth=sprout.firstElementChild,stems=growth.querySelectorAll('.tip-sprout-stem'),leaves=[...growth.children].filter(el=>el.tagName.toLowerCase()==='g');
   const sizes=[.56,.64,.53];
