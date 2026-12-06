@@ -737,10 +737,12 @@ function gnarledBranchPoint(a,b,id,t,geometry){
  const {phase,frequency,depth:d}=character;
  const markedConnector=!$('world').classList.contains('mobile-world')&&(id==='messaging'||id==='interaction');
  const guidedFork=!$('world').classList.contains('mobile-world')&&(main.includes(id)||['motion','imagery','identity'].includes(id));
- const amplitude=guidedFork?Math.min(3,length*.012):markedConnector?Math.min(5,length*.025):Math.min(d===1?19:d===2?11:4,length*(d===1?.065:d===2?.07:.045));
+ const mainLimb=main.includes(id);
+ const amplitude=mainLimb?Math.min(4.5,length*.018)*oakMaturity:guidedFork?Math.min(3,length*.012):markedConnector?Math.min(5,length*.025):Math.min(d===1?19:d===2?11:4,length*(d===1?.065:d===2?.07:.045));
+ const bendFrequency=mainLimb?8:frequency;
  const envelope=Math.sin(Math.PI*t)**2,envelopeDerivative=Math.PI*Math.sin(2*Math.PI*t);
- const wave=Math.sin(t*Math.PI*frequency+phase)+.23*Math.sin(t*Math.PI*(frequency+2.7)+phase*.6);
- const derivative=Math.PI*frequency*Math.cos(t*Math.PI*frequency+phase)+.23*Math.PI*(frequency+2.7)*Math.cos(t*Math.PI*(frequency+2.7)+phase*.6);
+ const wave=Math.sin(t*Math.PI*bendFrequency+phase)+.23*Math.sin(t*Math.PI*(bendFrequency+2.7)+phase*.6);
+ const derivative=Math.PI*bendFrequency*Math.cos(t*Math.PI*bendFrequency+phase)+.23*Math.PI*(bendFrequency+2.7)*Math.cos(t*Math.PI*(bendFrequency+2.7)+phase*.6);
  const offset=amplitude*envelope*wave,offsetDerivative=amplitude*(envelopeDerivative*wave+envelope*derivative),nx=-dy/length,ny=dx/length;
  return {x:u*u*u*g.a.x+3*u*u*t*g.c1.x+3*u*t*t*g.c2.x+t*t*t*g.b.x+nx*offset,
   y:u*u*u*g.a.y+3*u*u*t*g.c1.y+3*u*t*t*g.c2.y+t*t*t*g.b.y+ny*offset,
@@ -796,8 +798,19 @@ function updateOakTrunk(progress){
  updateYoungSprout(progress);
  if(!seed||oakTrunkHeight<.5){trunk.style.opacity=0;const grain=$('trunk-bark-detail');if(grain)grain.style.display='none';return}
  const h=oakTrunkHeight,x=seed.x,y=seed.y;
- // Broad root flare, gently tapering column and a rounded, overlapping branch joint.
- trunk.setAttribute('d',`M${x-50*oakMaturity},${y+12}C${x-47*oakMaturity},${y-3} ${x-43*oakMaturity},${y-h*.16} ${x-40*oakMaturity},${y-h*.28}C${x-37*oakMaturity},${y-h*.43} ${x-34*oakMaturity},${y-h*.51} ${x-32*oakMaturity},${y-h*.63}C${x-30*oakMaturity},${y-h*.78} ${x-27*oakMaturity},${y-h*.86} ${x-26*oakMaturity},${y-h}Q${x},${y-h-9} ${x+26*oakMaturity},${y-h}C${x+27*oakMaturity},${y-h*.85} ${x+30*oakMaturity},${y-h*.72} ${x+32*oakMaturity},${y-h*.60}C${x+35*oakMaturity},${y-h*.44} ${x+40*oakMaturity},${y-h*.32} ${x+43*oakMaturity},${y-h*.19}Q${x+47*oakMaturity},${y-1} ${x+50*oakMaturity},${y+12}Q${x},${y+20} ${x-50*oakMaturity},${y+12}Z`);
+ // A broad, continuous base with restrained short bends; the fork stays anchored.
+ const left=[],right=[];
+ for(let i=0;i<=48;i++){
+  const t=i/48,envelope=Math.sin(Math.PI*t)**2;
+  const center=x+2.2*oakMaturity*envelope*Math.sin(t*Math.PI*6);
+  const radius=oakMaturity*(34+26*Math.pow(1-t,1.25)+1.2*envelope*Math.sin(t*Math.PI*8+.6));
+  const py=y+12-(h+12)*t;
+  left.push([center-radius,py]);right.push([center+radius,py]);
+ }
+ trunk.setAttribute('d','M'+left.map(p=>p.join(',')).join('L')+
+  'Q'+x+','+(y-h-9)+' '+right[right.length-1].join(',')+
+  'L'+right.reverse().map(p=>p.join(',')).join('L')+
+  'Q'+x+','+(y+20)+' '+left[0].join(',')+'Z');
  trunk.style.opacity=1;updateTrunkBark(x,y,h);
 }
 
