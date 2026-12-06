@@ -471,6 +471,11 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .book-cover{left:50%;z-index:4;padding:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transform-origin:0 50%;transform-style:preserve-3d;backface-visibility:hidden;cursor:pointer;box-shadow:inset 16px 0 24px -18px #6f593a,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,0 20px 54px #54432642;transition:transform 800ms cubic-bezier(.3,.04,.22,1);touch-action:pan-y}
 .book-cover:after{content:'';position:absolute;inset:13px;border:1px solid #9b85564d;border-radius:3px;pointer-events:none}
 .book-open .book-cover{transform:rotateY(-179.8deg);pointer-events:none}
+.intro-book.has-page-curl .book-cover{transform:none;transition:none}
+.intro-book.is-dragging-page .book-cover{cursor:grabbing;user-select:none}
+.book-page-curl{position:absolute;z-index:8;overflow:visible;pointer-events:none}
+.book-page-curl[hidden]{display:none}
+
 #intro .book-cover .intro-title{margin:0;width:100%;line-height:1}
 #intro .book-cover .intro-title .handwritten-title{width:240px;max-width:100%;height:auto;margin:auto}
 #intro .book-cover .intro-sub{font-size:14px;line-height:1.55;max-width:290px;margin:0;text-align:center}
@@ -2191,17 +2196,175 @@ function revealTreeFromBook(){
   for(const animation of bookRevealAnimations)animation.cancel();bookRevealAnimations.length=0;
  },zoom);
 }
-bookCover.onclick=revealTreeFromBook;$('startBtn').onclick=revealTreeFromBook;
-let bookTouchX=null;
-bookCover.addEventListener('pointerdown',event=>{if(event.pointerType==='touch')bookTouchX=event.clientX;});
-bookCover.addEventListener('pointerup',event=>{if(bookTouchX!==null&&event.clientX-bookTouchX<-45)revealTreeFromBook();bookTouchX=null;});
-bookCover.addEventListener('pointercancel',()=>bookTouchX=null);
+// The crease bisects the cover corner and the point held by the reader.
+const bookCurl=document.createElementNS(NS,'svg');
+bookCurl.classList.add('book-page-curl');
+bookCurl.setAttribute('aria-hidden','true');
+bookCurl.setAttribute('hidden','');
+bookCurl.innerHTML=`
+ <defs>
+  <linearGradient id="book-curl-paper" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#7f6242"/><stop offset=".13" stop-color="#b49a74"/>
+   <stop offset=".32" stop-color="#f6e9cd"/><stop offset=".58" stop-color="#e9d8b8"/>
+   <stop offset="1" stop-color="#f1e4ca"/>
+  </linearGradient>
+  <filter id="book-curl-shadow" x="-60%" y="-60%" width="220%" height="220%">
+   <feGaussianBlur stdDeviation="8"/>
+  </filter>
+ </defs>
+ <path class="book-curl-shadow" fill="#392411" filter="url(#book-curl-shadow)" transform="translate(5 8)"/>
+ <path class="book-curl-paper" fill="url(#book-curl-paper)" stroke="#a98c63" stroke-width=".65" stroke-linejoin="round"/>
+`;
+introBook.append(bookCurl);
+bookCover.setAttribute('aria-description','Drag the lower-right corner left to open, or press Enter.');
+const curlPaper=bookCurl.querySelector('.book-curl-paper');
+const curlShadow=bookCurl.querySelector('.book-curl-shadow');
+const curlLight=bookCurl.querySelector('linearGradient');
+let pageDrag=null,pageCurlFrame=0,ignorePageClick=false,bookTouchX=null;
+function measurePageCurl(){
+ const w=bookCover.offsetWidth,h=bookCover.offsetHeight;
+ Object.assign(bookCurl.style,{left:bookCover.offsetLeft+'px',top:bookCover.offsetTop+'px',width:w+'px',height:h+'px',opacity:'1'});
+ bookCurl.setAttribute('viewBox',[0,0,w,h].join(' '));
+ return {w,h};
+}
+function clipBookPage(points,distance,side){
+ const clipped=[];
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length];
+  const da=distance(a),db=distance(b);
+  if(da*side>=0)clipped.push(a);
+  if((da*side>0&&db*side<0)||(da*side<0&&db*side>0)){
+   const t=da/(da-db);
+   clipped.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+  }
+ }
+ return clipped;
+}
+function drawPageCurl({w,h},x,y){
+ const dx=w-x,dy=h-y,length=Math.hypot(dx,dy);
+ if(length<1){
+  bookCurl.setAttribute('hidden','');bookCover.style.clipPath='';
+  return;
+ }
+ const nx=dx/length,ny=dy/length,mx=(w+x)/2,my=(h+y)/2;
+ const corners=[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
+ const distance=p=>(p.x-mx)*nx+(p.y-my)*ny;
+ const front=clipBookPage(corners,distance,-1);
+ const back=clipBookPage(corners,distance,1);
+ const extent=Math.max(1,...back.map(distance));
+ const bend=Math.min(22,length*.095,extent*.40);
+ bookCover.style.clipPath=front.length>=3
+  ?'polygon('+front.map(p=>p.x+'px '+p.y+'px').join(',')+')':'inset(50%)';
+ // A shallow curve around the crease bows the folded edges. The held corner
+ // still lands exactly at the pointer's projected position.
+ const outline=[];
+ for(let i=0;i<back.length;i++){
+  const a=back[i],b=back[(i+1)%back.length];
+  for(let step=0;step<10;step++){
+   const t=step/10,p={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
+   const d=Math.max(0,distance(p)),offset=2*d-bend*Math.sin(Math.PI*d/extent);
+   outline.push((p.x-nx*offset).toFixed(2)+','+(p.y-ny*offset).toFixed(2));
+  }
+ }
+ const path=outline.length?'M'+outline.join('L')+'Z':'';
+ curlPaper.setAttribute('d',path);curlShadow.setAttribute('d',path);
+ curlShadow.setAttribute('opacity',String(Math.min(.40,length/w*.75)));
+ const lightDepth=Math.min(extent,Math.max(28,extent*.72));
+ curlLight.setAttribute('x1',mx);curlLight.setAttribute('y1',my);
+ curlLight.setAttribute('x2',mx-nx*lightDepth);curlLight.setAttribute('y2',my-ny*lightDepth);
+ bookCurl.removeAttribute('hidden');
+}
+function clearPageCurl(){
+ cancelAnimationFrame(pageCurlFrame);
+ pageDrag=null;bookTouchX=null;
+ bookCurl.setAttribute('hidden','');bookCurl.style.opacity='';
+ bookCover.style.clipPath='';bookCover.style.visibility='';bookCover.style.cursor='';
+ introBook.classList.remove('has-page-curl','is-dragging-page');
+}
+function settlePageCurl(page,x,y,open){
+ cancelAnimationFrame(pageCurlFrame);
+ introBook.classList.add('has-page-curl');
+ introBook.classList.remove('is-dragging-page');
+ if(open)revealTreeFromBook();
+ const from=performance.now(),duration=open?680:260;
+ const endX=open?-page.w:page.w;
+ function frame(now){
+  const t=Math.max(0,Math.min(1,(now-from)/duration));
+  const eased=1-Math.pow(1-t,3);
+  drawPageCurl(page,x+(endX-x)*eased,y+(page.h-y)*eased);
+  if(open)bookCurl.style.opacity=String(1-Math.max(0,(t-.62)/.38));
+  if(t<1){pageCurlFrame=requestAnimationFrame(frame);return}
+  if(open){
+   bookCurl.setAttribute('hidden','');
+   bookCover.style.visibility='hidden';
+  }else clearPageCurl();
+ }
+ pageCurlFrame=requestAnimationFrame(frame);
+}
+function openBook(){
+ if(bookOpening||started)return;
+ if(reduced.matches){revealTreeFromBook();return}
+ const page=measurePageCurl();
+ settlePageCurl(page,page.w,page.h,true);
+}
+function isPageCorner(event,rect){
+ return event.clientX>=rect.right-Math.min(100,rect.width*.26)
+  &&event.clientY>=rect.bottom-Math.min(112,rect.height*.24);
+}
+bookCover.addEventListener('pointerdown',event=>{
+ ignorePageClick=false;
+ if(!event.isPrimary||event.button!==0||bookOpening||started)return;
+ const rect=bookCover.getBoundingClientRect();
+ if(reduced.matches||!isPageCorner(event,rect)){
+  if(event.pointerType==='touch')bookTouchX=event.clientX;
+  return;
+ }
+ cancelAnimationFrame(pageCurlFrame);
+ const page=measurePageCurl();
+ pageDrag={...page,id:event.pointerId,startX:event.clientX,startY:event.clientY,x:page.w,y:page.h,moved:false};
+ introBook.classList.add('has-page-curl','is-dragging-page');
+ bookCover.setPointerCapture(event.pointerId);
+});
+bookCover.addEventListener('pointermove',event=>{
+ if(bookOpening)return;
+ if(!pageDrag){
+  if(event.pointerType==='mouse')bookCover.style.cursor=isPageCorner(event,bookCover.getBoundingClientRect())?'grab':'';
+  return;
+ }
+ if(event.pointerId!==pageDrag.id)return;
+ const p=pageDrag,dx=event.clientX-p.startX,dy=event.clientY-p.startY;
+ if(Math.hypot(dx,dy)<5&&!p.moved)return;
+ p.moved=true;
+ p.x=Math.max(-p.w,Math.min(p.w,p.w+dx));
+ p.y=Math.max(p.h*.54,Math.min(p.h,p.h+dy));
+ drawPageCurl(p,p.x,p.y);
+});
+function finishPageDrag(event,cancelled){
+ if(!pageDrag||pageDrag.id!==event.pointerId)return;
+ const p=pageDrag;pageDrag=null;
+ if(!p.moved){clearPageCurl();return}
+ ignorePageClick=true;
+ const open=!cancelled&&p.w-p.x>=Math.min(120,p.w*.28);
+ settlePageCurl(p,p.x,p.y,open);
+}
+bookCover.addEventListener('pointerup',event=>{
+ finishPageDrag(event,false);
+ if(bookTouchX!==null&&event.clientX-bookTouchX<-45){ignorePageClick=true;openBook()}
+ bookTouchX=null;
+});
+bookCover.addEventListener('pointercancel',event=>{bookTouchX=null;finishPageDrag(event,true)});
+bookCover.addEventListener('lostpointercapture',event=>finishPageDrag(event,true));
+bookCover.onclick=event=>{
+ if(ignorePageClick&&event.detail){ignorePageClick=false;return}
+ openBook();
+};
+$('startBtn').onclick=openBook;
 const resetWithBook=$('reset').onclick;
 $('reset').onclick=()=>{
  clearTimeout(bookDropTimer);clearTimeout(bookRevealTimer);
  for(const animation of bookRevealAnimations)animation.cancel();bookRevealAnimations.length=0;
  $('scene').classList.remove('book-revealing');clearSeedFlowerMorph();resetWithBook();
- bookCover.prepend(originalSeed);bookTitle.classList.remove('flower-released');bookOpening=false;bookCover.disabled=false;introBook.classList.remove('book-open');requestAnimationFrame(alignCoverFlower);bookCover.focus({preventScroll:true});
+ clearPageCurl();ignorePageClick=false;bookCover.prepend(originalSeed);bookTitle.classList.remove('flower-released');bookOpening=false;bookCover.disabled=false;introBook.classList.remove('book-open');requestAnimationFrame(alignCoverFlower);bookCover.focus({preventScroll:true});
 };
 // Grow the title upward from its baseline, aligning its existing flower to the seed.
 function alignCoverFlower(){
