@@ -475,6 +475,11 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .intro-book.is-dragging-page .book-cover{cursor:grabbing;user-select:none}
 .book-page-curl{position:absolute;z-index:8;overflow:visible;pointer-events:none}
 .book-page-curl[hidden]{display:none}
+.book-corner-grip{position:absolute;right:0;bottom:0;z-index:9;width:min(100px,13%);height:min(112px,24%);cursor:grab;touch-action:pan-y}
+.is-dragging-page .book-corner-grip{cursor:grabbing}
+.book-open .book-corner-grip{pointer-events:none}
+@media(max-width:1439px),(max-height:849px){.book-corner-grip{width:min(100px,26%)}}
+@media(prefers-reduced-motion:reduce){.book-corner-grip{cursor:pointer}}
 
 #intro .book-cover .intro-title{margin:0;width:100%;line-height:1}
 #intro .book-cover .intro-title .handwritten-title{width:240px;max-width:100%;height:auto;margin:auto}
@@ -2210,7 +2215,9 @@ bookCurl.innerHTML=`
  <path class="book-curl-shadow" fill="#35200e" filter="url(#book-curl-shadow)"/>
  <g class="book-curl-surface"></g>
 `;
-introBook.append(bookCurl);
+const bookCornerGrip=document.createElement('div');
+bookCornerGrip.className='book-corner-grip';bookCornerGrip.setAttribute('aria-hidden','true');
+introBook.append(bookCurl,bookCornerGrip);
 bookCover.setAttribute('aria-description','Drag the lower-right corner left to open, or press Enter.');
 const curlShadow=bookCurl.querySelector('.book-curl-shadow');
 const curlBlur=bookCurl.querySelector('feGaussianBlur');
@@ -2300,7 +2307,7 @@ function captureCoverInk({w,h},omitFlower=false){
  coverInk.setAttribute('width',w);coverInk.setAttribute('height',h);
  coverInk.setAttribute('href',inkCanvas.toDataURL());
 }
-let pageDrag=null,pageCurlFrame=0,ignorePageClick=false,bookTouchX=null;
+let pageDrag=null,pageHint=null,pageCurlFrame=0,ignorePageClick=false,bookTouchX=null;
 function measurePageCurl(){
  const w=bookCover.offsetWidth,h=bookCover.offsetHeight;
  Object.assign(bookCurl.style,{left:bookCover.offsetLeft+'px',top:bookCover.offsetTop+'px',width:w+'px',height:h+'px',opacity:'1'});
@@ -2395,7 +2402,7 @@ function drawPageCurl({w,h},x,y){
 }
 function clearPageCurl(){
  cancelAnimationFrame(pageCurlFrame);
- pageDrag=null;bookTouchX=null;
+ pageDrag=null;pageHint=null;bookTouchX=null;
  bookCurl.setAttribute('hidden','');bookCurl.style.opacity='';
  bookCover.style.clipPath='';bookCover.style.visibility='';bookCover.style.cursor='';
  introBook.classList.remove('has-page-curl','is-dragging-page');
@@ -2423,14 +2430,42 @@ function settlePageCurl(page,x,y,open){
 function openBook(){
  if(bookOpening||started)return;
  if(reduced.matches){revealTreeFromBook();return}
- const page=measurePageCurl();
- settlePageCurl(page,page.w,page.h,true);
+ const page=pageHint||measurePageCurl();
+ pageHint=null;
+ settlePageCurl(page,page.x??page.w,page.y??page.h,true);
 }
+function showPageHint(show){
+ if(bookOpening||started||pageDrag||reduced.matches||(!show&&!pageHint))return;
+ cancelAnimationFrame(pageCurlFrame);
+ if(!pageHint){
+  const page=measurePageCurl();
+  pageHint={...page,x:page.w,y:page.h};
+ }
+ const page=pageHint;
+ const fromX=page.x,fromY=page.y;
+ const toX=page.w-(show?Math.min(34,page.w*.09):0);
+ const toY=page.h-(show?Math.min(28,page.h*.055):0);
+ const startedAt=performance.now();
+ introBook.classList.add('has-page-curl');
+ function frame(now){
+  const t=Math.max(0,Math.min(1,(now-startedAt)/220));
+  const eased=1-(1-t)**3;
+  page.x=fromX+(toX-fromX)*eased;
+  page.y=fromY+(toY-fromY)*eased;
+  drawPageCurl(page,page.x,page.y);
+  if(t<1){pageCurlFrame=requestAnimationFrame(frame);return}
+  if(!show)clearPageCurl();
+ }
+ pageCurlFrame=requestAnimationFrame(frame);
+}
+bookCornerGrip.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')showPageHint(true)});
+bookCornerGrip.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse')showPageHint(false)});
 function isPageCorner(event,rect){
  return event.clientX>=rect.right-Math.min(100,rect.width*.26)
   &&event.clientY>=rect.bottom-Math.min(112,rect.height*.24);
 }
-bookCover.addEventListener('pointerdown',event=>{
+introBook.addEventListener('pointerdown',event=>{
+ if(event.target!==bookCornerGrip&&!bookCover.contains(event.target))return;
  ignorePageClick=false;
  if(!event.isPrimary||event.button!==0||bookOpening||started)return;
  const rect=bookCover.getBoundingClientRect();
@@ -2439,8 +2474,10 @@ bookCover.addEventListener('pointerdown',event=>{
   return;
  }
  cancelAnimationFrame(pageCurlFrame);
- const page=measurePageCurl();
- pageDrag={...page,id:event.pointerId,startX:event.clientX,startY:event.clientY,x:page.w,y:page.h,moved:false};
+ const page=pageHint||measurePageCurl();
+ pageHint=null;
+ const x=page.x??page.w,y=page.y??page.h;
+ pageDrag={...page,id:event.pointerId,startX:event.clientX,startY:event.clientY,x,y,originX:x,originY:y,moved:false};
  introBook.classList.add('has-page-curl','is-dragging-page');
  bookCover.setPointerCapture(event.pointerId);
 });
@@ -2454,9 +2491,9 @@ bookCover.addEventListener('pointermove',event=>{
  const p=pageDrag,dx=event.clientX-p.startX,dy=event.clientY-p.startY;
  if(Math.hypot(dx,dy)<5&&!p.moved)return;
  p.moved=true;
- p.x=Math.max(-p.w,Math.min(p.w,p.w+dx));
+ p.x=Math.max(-p.w,Math.min(p.w,p.originX+dx));
  const lift=Math.min(p.h*.16,Math.max(0,-dx)*.48);
- p.y=Math.max(p.h*.54,Math.min(p.h-lift,p.h+dy));
+ p.y=Math.max(p.h*.54,Math.min(p.h-lift,p.originY+dy));
  drawPageCurl(p,p.x,p.y);
 });
 function finishPageDrag(event,cancelled){
@@ -2474,7 +2511,7 @@ bookCover.addEventListener('pointerup',event=>{
 });
 bookCover.addEventListener('pointercancel',event=>{bookTouchX=null;finishPageDrag(event,true)});
 bookCover.addEventListener('lostpointercapture',event=>finishPageDrag(event,true));
-bookCover.onclick=event=>{
+bookCornerGrip.onclick=bookCover.onclick=event=>{
  if(ignorePageClick&&event.detail){ignorePageClick=false;return}
  openBook();
 };
