@@ -442,9 +442,8 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  display:grid;place-items:center;background:transparent;pointer-events:auto;cursor:pointer;
 }
 #intro.book-intro .ink-app:focus-visible{outline:2px solid #efdcb1;outline-offset:-2px}
-.ink-app > svg,.ink-app-drop{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.ink-app-drop{inset:24%;width:52%;height:52%;opacity:0;border-radius:61% 39% 53% 47% / 58% 51% 49% 42%;
- background:radial-gradient(ellipse at 34% 26%,#fff6 0%,transparent 41%),currentColor}
+.ink-app > svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ink-app-liquid{opacity:0}
 @media(max-width:540px){#intro.book-intro .ink-app{display:none}}
 #intro.book-intro .desk-inkwell img{display:block;width:100%;height:auto;clip-path:polygon(36.8% 15.2%,62.8% 15.2%,80.7% 33.8%,80.7% 59.9%,62.5% 79%,37% 79%,19% 60%,19% 33.6%)}
 #intro.book-intro .desk-quill{
@@ -2098,15 +2097,65 @@ const inkApps=[
 const inkAppButton=document.createElement('button');
 inkAppButton.type='button';
 inkAppButton.className='ink-app';
-inkAppButton.innerHTML=`<span class="ink-app-drop" aria-hidden="true"></span><svg viewBox="0 0 100 100" aria-hidden="true">
+inkAppButton.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">
  <defs><filter id="ink-app-distortion" x="-40%" y="-40%" width="180%" height="180%">
   <feTurbulence type="fractalNoise" baseFrequency=".045 .065" numOctaves="2" seed="3" result="flow"/>
   <feDisplacementMap in="SourceGraphic" in2="flow" scale="0" xChannelSelector="R" yChannelSelector="G"/>
- </filter></defs>
+ </filter>
+ <radialGradient id="ink-app-pool" gradientUnits="userSpaceOnUse" cx="43" cy="39" r="43">
+  <stop stop-color="currentColor" stop-opacity=".95"/>
+  <stop offset=".52" stop-color="currentColor" stop-opacity=".75"/>
+  <stop offset="1" stop-color="#100b0b"/>
+ </radialGradient>
+ <linearGradient id="ink-app-sheen" x1="0%" y1="80%" x2="100%" y2="20%">
+  <stop stop-color="#fff0ce" stop-opacity=".06"/>
+  <stop offset=".5" stop-color="#fff6e6" stop-opacity=".68"/>
+  <stop offset="1" stop-color="#fff0ce" stop-opacity=".08"/>
+ </linearGradient>
+ </defs>
+ <g class="ink-app-liquid">
+  <path class="ink-app-body" fill="url(#ink-app-pool)"/>
+  <path class="ink-app-reflection" fill="url(#ink-app-sheen)"/>
+ </g>
  <g class="ink-app-mark"><g><svg x="18" y="18" width="64" height="64" overflow="visible"><path fill-rule="evenodd"/></svg></g></g>
 </svg>`;
 deskInkwellFrame.append(inkAppButton);
-const inkDrop=inkAppButton.querySelector('.ink-app-drop');
+const inkLiquid=inkAppButton.querySelector('.ink-app-liquid');
+const inkBody=inkAppButton.querySelector('.ink-app-body');
+const inkReflection=inkAppButton.querySelector('.ink-app-reflection');
+const inkPool=inkAppButton.querySelector('#ink-app-pool');
+function traceInkCurve(points){
+ const xy=p=>p.map(v=>v.toFixed(2)).join(' ');
+ const midpoint=(a,b)=>a.map((v,i)=>(v+b[i])/2);
+ let d='M'+xy(midpoint(points.at(-1),points[0]));
+ for(let i=0;i<points.length;i++)d+='Q'+xy(points[i])+' '+xy(midpoint(points[i],points[(i+1)%points.length]));
+ return d+'Z';
+}
+function flowInk(t,swell,mix,fromColor,toColor){
+ const phase=t*Math.PI*2;
+ const radius=9+29*swell;
+ const centerX=50+4*Math.sin(phase-.6)*swell;
+ const centerY=50+3*Math.cos(phase+.35)*swell;
+ function point(angle,inset=0){
+  const lobes=.17*Math.sin(3*angle-phase*1.3)+.106*Math.cos(2*angle+phase*1.05)+.055*Math.sin(5*angle+phase*.85);
+  const r=radius*(1+lobes*swell)-inset;
+  return [centerX+Math.cos(angle)*r,centerY+Math.sin(angle)*r];
+ }
+ inkBody.setAttribute('d',traceInkCurve(Array.from({length:30},(_,i)=>point(i*Math.PI/15))));
+ const sweep=-2.42+.61*Math.sin(phase-.35);
+ const length=.78+.35*swell;
+ const outer=[],inner=[];
+ for(let i=0;i<=10;i++){
+  const u=i/10,angle=sweep+length*(u-.5);
+  outer.push(point(angle,radius*.09));
+  inner.push(point(angle,radius*(.09+.145*Math.sin(Math.PI*u))));
+ }
+ inkReflection.setAttribute('d',traceInkCurve([...outer,...inner.reverse()]));
+ inkPool.setAttribute('cx',centerX-6+5*Math.sin(phase));
+ inkPool.setAttribute('cy',centerY-6+4*Math.cos(phase));
+ inkPool.style.color='color-mix(in srgb,'+fromColor+' '+(100-mix)+'%,'+toColor+')';
+ inkLiquid.style.opacity=String(.88*Math.pow(swell,1.65));
+}
 const inkMark=inkAppButton.querySelector('.ink-app-mark');
 const inkDistortion=inkAppButton.querySelector('feDisplacementMap');
 const inkMarkSurface=inkMark.querySelector('g');
@@ -2130,7 +2179,6 @@ function showInkApp(index){
  inkMarkViewport.setAttribute('viewBox',viewBox);
  inkMarkPath.setAttribute('d',outline);
  inkMarkPath.setAttribute('fill',color);
- inkDrop.style.color=color;
  inkAppButton.title=name+' · Show next app';
  inkAppButton.setAttribute('aria-label',name+' · Show next project app');
 }
@@ -2154,16 +2202,12 @@ function advanceInkApp(){
   inkMark.style.transformOrigin='center';
   inkMark.style.transform='scale('+(1-.76*swell)+') rotate('+(-18*Math.sin(2*Math.PI*t))+'deg)';
   const mix=t*t*(3-2*t)*100;
-  inkDrop.style.color='color-mix(in srgb,'+fromColor+' '+(100-mix)+'%,'+toColor+')';
-  inkDrop.style.opacity=String(.82*Math.pow(swell,first?2:3));
-  const twist=Math.sin(t*Math.PI*2)*.22*swell;
-  inkDrop.style.transform='rotate('+(t*145)+'deg) scale('+(.32+.66*swell+twist)+','+(.32+.66*swell-twist)+')';
+  flowInk(t,swell,mix,fromColor,toColor);
   if(t<1){requestAnimationFrame(drawInk);return}
   inkMarkSurface.removeAttribute('filter');
   inkMark.style.opacity='';
   inkMark.style.transform='';
-  inkDrop.style.opacity='';
-  inkDrop.style.color=toColor;
+  inkLiquid.style.opacity='';
   inkAppAnimating=false;
   scheduleInkApp();
  });
