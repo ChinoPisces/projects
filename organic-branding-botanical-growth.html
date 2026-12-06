@@ -2239,13 +2239,25 @@ const curlBands=Array.from({length:36},(_,i)=>{
  const boundary=document.createElementNS(NS,'use');
  boundary.setAttribute('href','#'+band.id);
  clip.append(boundary);bookCurlDefs.append(clip);
+ const gradient=document.createElementNS(NS,'linearGradient');
+ gradient.id='book-curl-tone-'+i;
+ gradient.setAttribute('gradientUnits','userSpaceOnUse');
+ const stops=[0,1].map(offset=>{
+  const stop=document.createElementNS(NS,'stop');
+  stop.setAttribute('offset',offset);
+  gradient.append(stop);
+  return stop;
+ });
+ bookCurlDefs.append(gradient);
+ const paint='url(#'+gradient.id+')';
+ band.setAttribute('fill',paint);band.setAttribute('stroke',paint);
  const inkLayer=document.createElementNS(NS,'g');
  inkLayer.setAttribute('clip-path','url(#'+clip.id+')');
  const ink=document.createElementNS(NS,'use');
  ink.setAttribute('href','#'+coverInk.id);
  inkLayer.append(ink);
  curlSurface.append(band,inkLayer);
- return {band,ink,inkLayer};
+ return {band,ink,inkLayer,gradient,stops};
 });
 function captureCoverInk({w,h},omitFlower=false){
  if(!w||!h||!inkContext)return;
@@ -2336,17 +2348,22 @@ function drawPageCurl({w,h},x,y){
  bookCover.style.clipPath=front.length>=3
   ?'polygon('+front.map(p=>p.x+'px '+p.y+'px').join(',')+')':'inset(50%)';
 
- // Wrap the lifted surface around a cylinder tangent to the flat page.
- // The crease stays planted and the lifted tip follows the drag.
- const turn=Math.min(1,length/w),angle=Math.PI*(.67+.30*turn);
- const radius=extent/angle,tipProjection=extent-length;
- const correction=radius*Math.sin(angle)-tipProjection;
+ // Bend only a narrow strip at the crease. The rest of the flap behaves
+ // like stiff paper, with straight sides and a corner that follows the drag.
+ const turn=Math.min(1,length/w),tipProjection=extent-length;
  function project(p){
   const d=Math.max(0,distance(p)),u=Math.min(1,d/extent);
-  const arc=angle*u,height=radius*(1-Math.cos(arc))*(1-.57*turn);
-  const offset=radius*Math.sin(arc)-correction*u**3-d;
-  const across=((p.x-mx)*-ny+(p.y-my)*nx)*height/(1250-height)*(1-u);
+  const bend=.085*length*(1-Math.exp(-u/.085))*(1-u)**5;
+  const offset=tipProjection*u+bend-d;
+  const height=Math.min(24,extent*.23)*(1-Math.exp(-((u/.20)**2)))*(1-.65*u)*(1-.48*turn);
+  const across=((p.x-mx)*-ny+(p.y-my)*nx)*height/2200*(1-u);
   return {x:p.x+nx*offset-ny*across,y:p.y+ny*offset+nx*across};
+ }
+ function paperTone(u){
+  const blend=u*u*(3-2*u);
+  const highlight=6*(1-Math.exp(-((u/.078)**2)))*Math.exp(-((u/.20)**2));
+  const shade=4*(1-Math.exp(-((u/.27)**2)))*(1-blend);
+  return 'hsl(40 44% '+(84.2+highlight-shade+1.3*blend).toFixed(3)+'%)';
  }
  function stripPath(points){
   const outline=[];
@@ -2364,20 +2381,18 @@ function drawPageCurl({w,h},x,y){
   const low=extent*i/curlBands.length,high=extent*(i+1)/curlBands.length;
   const band=clipBookPage(clipBookPage(flap,p=>distance(p)-low,1),p=>distance(p)-high,-1);
   const strip=stripPath(band);
-  const u=(i+.5)/curlBands.length;
-  const crest=Math.exp(-((u-.39)**2)/.026);
-  const shade=Math.round(79+15*crest-15*Math.exp(-((u-.66)**2)/.039)+4*u);
-  const color='hsl(39 47% '+shade+'%)';
-  const {band:paper,ink,inkLayer}=curlBands[i];
+  const {band:paper,ink,inkLayer,gradient,stops}=curlBands[i];
   paper.setAttribute('d',strip);
-  paper.setAttribute('fill',color);
-  paper.setAttribute('stroke',color);
   inkLayer.style.display=strip?'':'none';
   if(!strip)continue;
   // Map the printed cover through the same projected strip as the paper.
   const p0={x:mx+nx*low,y:my+ny*low};
   const p1={x:mx+nx*high,y:my+ny*high};
   const q0=project(p0),q1=project(p1);
+  gradient.setAttribute('x1',q0.x);gradient.setAttribute('y1',q0.y);
+  gradient.setAttribute('x2',q1.x);gradient.setAttribute('y2',q1.y);
+  stops[0].setAttribute('stop-color',paperTone(low/extent));
+  stops[1].setAttribute('stop-color',paperTone(high/extent));
   const tangentPoint=project({x:p0.x-ny,y:p0.y+nx});
   const ax=(q1.x-q0.x)/(high-low),ay=(q1.y-q0.y)/(high-low);
   const tx=tangentPoint.x-q0.x,ty=tangentPoint.y-q0.y;
@@ -2386,7 +2401,7 @@ function drawPageCurl({w,h},x,y){
   if(a*d-b*c<=0){inkLayer.style.display='none';continue}
   const e=q0.x-a*p0.x-c*p0.y,f=q0.y-b*p0.x-d*p0.y;
   ink.setAttribute('transform','matrix('+[a,b,c,d,e,f].join(' ')+')');
-  ink.setAttribute('opacity',String(.73+.22*Math.max(0,Math.cos(angle*u))));
+  ink.setAttribute('opacity','.95');
  }
  bookCurl.removeAttribute('hidden');
 }
