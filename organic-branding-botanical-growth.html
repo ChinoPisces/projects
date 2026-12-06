@@ -771,7 +771,10 @@ function captureLeafBudGrowth(){
  }
  for(const id of main){
   const sprout=foliageGroups.get(id)?.querySelector('.deep-tip-sprout');
-  if(sprout?.sproutMode!=='young'||!sprout.sproutPoints||!data[id].children.some(visible))continue;
+  if(!sprout?.sproutPoints)continue;
+  sprout.sproutFrom=sprout.sproutPoints.map(arc=>arc.map(p=>p.slice()));
+  sprout.sproutTransition=youngSproutTransition+1;
+  if(sprout.sproutMode!=='young'||!data[id].children.some(visible))continue;
   const parent=motionPoint(id);
   data[id].children.forEach((child,j)=>{const arc=sprout.sproutPoints[2-j],tip=arc[arc.length-1];previous[child]={x:parent.x+tip[0],y:parent.y+tip[1]};});
  }
@@ -1066,7 +1069,7 @@ function positionRootlets(){
  }
 }
 function syncDeepTipSprouts(){
- const steps=20,now=performance.now();
+ const steps=20;
  for(const id of main){
   const foliage=foliageGroups.get(id);if(!foliage)continue;
   let sprout=foliage.querySelector('.deep-tip-sprout');
@@ -1097,8 +1100,9 @@ function syncDeepTipSprouts(){
   }
   sprout.style.display='';
   const anchor=foliageAnchor(id);sprout.setAttribute('transform',`translate(${b.x-anchor.x},${b.y-anchor.y})`);
-  if(sprout.sproutMode!==mode){
-   sprout.sproutFrom=sprout.sproutPoints.map(points=>points.map(p=>p.slice()));sprout.sproutStart=now;sprout.sproutMode=mode;
+  if(sprout.sproutMode!==mode||sprout.sproutTransition!==youngSproutTransition){
+   if(sprout.sproutTransition!==youngSproutTransition)sprout.sproutFrom=sprout.sproutPoints.map(arc=>arc.map(p=>p.slice()));
+   sprout.sproutTransition=youngSproutTransition;sprout.sproutMode=mode;
   }
   let target=young;
   if(mode==='branches'){
@@ -1108,9 +1112,23 @@ function syncDeepTipSprouts(){
     return points;
    });
   }
-  const progress=sprout.sproutFrom?(reduced.matches?1:Math.min(1,(now-sprout.sproutStart)/650)):1;
-  const ease=1-Math.pow(1-progress,3);
-  const points=mode==='branches'?target:target.map((arc,j)=>arc.map((p,i)=>sprout.sproutFrom?[sprout.sproutFrom[j][i][0]+(p[0]-sprout.sproutFrom[j][i][0])*ease,sprout.sproutFrom[j][i][1]+(p[1]-sprout.sproutFrom[j][i][1])*ease]:p));
+  // Share the wood's animation clock; retarget from the last displayed shape.
+  const progress=sprout.sproutFrom?(reduced.matches?1:leafBudProgress):1;
+  const ease=progress;
+  const points=target.map((arc,j)=>arc.map((p,i)=>sprout.sproutFrom?[sprout.sproutFrom[j][i][0]+(p[0]-sprout.sproutFrom[j][i][0])*ease,sprout.sproutFrom[j][i][1]+(p[1]-sprout.sproutFrom[j][i][1])*ease]:p));
+  if(mode==='branches')points.forEach((arc,j)=>{
+   const end=target[j][steps],before=target[j][steps-1];
+   arc[steps]=end.slice(); // The leaf and the actual wood share this exact endpoint.
+   if(!sprout.sproutFrom)return;
+   const from=sprout.sproutFrom[j],oldEnd=from[steps],oldBefore=from[steps-1];
+   const startAngle=Math.atan2(oldEnd[1]-oldBefore[1],oldEnd[0]-oldBefore[0]);
+   const endAngle=Math.atan2(end[1]-before[1],end[0]-before[0]);
+   const turn=Math.atan2(Math.sin(endAngle-startAngle),Math.cos(endAngle-startAngle));
+   const angle=startAngle+turn*ease;
+   const oldLength=Math.hypot(oldEnd[0]-oldBefore[0],oldEnd[1]-oldBefore[1]);
+   const length=oldLength+(Math.hypot(end[0]-before[0],end[1]-before[1])-oldLength)*ease;
+   arc[steps-1]=[end[0]-Math.cos(angle)*length,end[1]-Math.sin(angle)*length];
+  });
   sprout.sproutPoints=points;
   const growth=sprout.firstElementChild,stems=growth.querySelectorAll('.tip-sprout-stem'),leaves=[...growth.children].filter(el=>el.tagName.toLowerCase()==='g');
   const sizes=[.56,.64,.53];
