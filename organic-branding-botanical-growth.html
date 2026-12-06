@@ -744,16 +744,16 @@ function gnarledRootCurve(a,b,id){
  return 'M'+left.map(p=>p.join(',')).join('L')+'L'+right.reverse().map(p=>p.join(',')).join('L')+'Z';
 }
 
-let oakResizing=false,oakGrowthProgress=0,oakTrunkHeight=0,oakTrunkFrom=0,oakMaturity=.10,oakMaturityFrom=.10,woodGrowthStage=0;
+let oakResizing=false,oakGrowthProgress=0,oakTrunkHeight=0,oakTrunkFrom=0,oakMaturity=.10,oakMaturityFrom=.10,woodGrowthStage=0,youngSproutTransition=0;
 function treeMaturityTarget(){return [.08,.12,.30,.48,.73,1][woodGrowthStage]??.1;}
 function updateOakTrunk(progress){
  oakMaturity=oakMaturityFrom+(treeMaturityTarget()-oakMaturityFrom)*progress;
- updateYoungSprout(progress);
  const trunk=$('trunk'),seed=previous.seed||positions.seed;
  const world=$('world'),fullHeight=world.classList.contains('mobile-world')?world.clientHeight*.075:82;
  const target=main.some(visible)?fullHeight:0;
  oakTrunkHeight=oakTrunkFrom+(target-oakTrunkFrom)*progress;
  oakGrowthProgress=oakTrunkHeight/82;
+ updateYoungSprout(progress);
  if(!seed||oakTrunkHeight<.5){trunk.style.opacity=0;const grain=$('trunk-bark-detail');if(grain)grain.style.display='none';return}
  const h=oakTrunkHeight,x=seed.x,y=seed.y;
  // Broad root flare, gently tapering column and a rounded, overlapping branch joint.
@@ -763,16 +763,53 @@ function updateOakTrunk(progress){
 
 
 function updateYoungSprout(progress){
- let group=$('young-tree-sprout');const active=stage===1;
- $('world').classList.toggle('seedling-phase',active);
- if(!group&&active){
+ let group=$('young-tree-sprout');
+ const active=stage!==0&&expanded.has('seed'),branched=main.some(visible);
+ $('world').classList.toggle('seedling-phase',active&&!branched);
+ if(!active){if(group){group.style.display='none';group.sproutMode=null;group.sproutPoints=null;group.sproutLeaves=null;}return;}
+ if(!group){
   group=document.createElementNS(NS,'g');group.id='young-tree-sprout';
-  const stalk=document.createElementNS(NS,'path');stalk.setAttribute('d','M0 0C-3 -20 5 -42 0 -76');stalk.setAttribute('fill','none');stalk.setAttribute('stroke','#748650');stalk.setAttribute('stroke-width','2.5');stalk.setAttribute('stroke-linecap','round');group.append(stalk);
-  [[0,-25,-65,.64],[1,-43,65,.67],[0,-61,-48,.54],[0,-76,0,.55]].forEach(([x,y,angle,size],i)=>group.append(botanicalLeaf(x,y,angle,size,80+i*110,'#8b9e63')));
+  for(let i=0;i<3;i++){const stalk=document.createElementNS(NS,'path');stalk.setAttribute('fill','none');stalk.setAttribute('stroke-linecap','round');group.append(stalk);}
+  [[0,-25,-65,.64],[1,-43,65,.67],[0,-61,-48,.54],[0,-76,0,.55]].forEach(([x,y,angle,size])=>group.append(botanicalLeaf(x,y,angle,size,0,'#8b9e63',true)));
   $('botanical-foliage').after(group);
  }
- if(!group)return;group.style.display=active?'':'none';
- const seed=previous.seed||positions.seed;if(active&&seed)group.setAttribute('transform','translate('+seed.x+' '+(seed.y-18)+') scale('+Math.max(.01,progress)+')');
+ group.style.display='';
+ const seed=motionPoint('seed');if(!seed)return;
+ group.setAttribute('transform',`translate(${seed.x},${seed.y-18})`);
+ const steps=24,mode=branched?'branches':'young',target=[];
+ for(const id of main){
+  const arc=[];
+  for(let i=0;i<=steps;i++){
+   const t=i/steps,u=1-t;
+   if(!branched)arc.push([-9*u*u*t+15*u*t*t,-60*u*u*t-126*u*t*t-76*t*t*t]);
+   else{const p=gnarledBranchPoint(positions.seed,positions[id],id,t);arc.push([p.x-positions.seed.x,p.y-positions.seed.y+18]);}
+  }
+  target.push(arc);
+ }
+ const initialLeaves=[[0,-25,-65],[1,-43,65],[0,-61,-48],[0,-76,0]],targets=initialLeaves.map(p=>p.slice());
+ if(branched){
+  const branches=[0,2,0,1],along=[.64,.76,.9,1];
+  targets.forEach((leaf,i)=>{
+   const id=main[branches[i]],p=gnarledBranchPoint(positions.seed,positions[id],id,along[i]);
+   leaf[0]=p.x-positions.seed.x;leaf[1]=p.y-positions.seed.y+18;leaf[2]=Math.atan2(p.vy,p.vx)*180/Math.PI+90;
+  });
+ }
+ if(group.sproutMode!==mode||group.sproutTransition!==youngSproutTransition){
+  group.sproutTransition=youngSproutTransition;group.sproutWidthFrom=group.sproutWidth??2.5;
+  group.sproutFrom=group.sproutPoints||target.map(arc=>arc.map(()=>[0,0]));
+  group.sproutLeafFrom=group.sproutLeaves||initialLeaves.map(p=>[0,0,p[2]]);group.sproutMode=mode;
+ }
+ const ease=reduced.matches?1:progress;
+ const points=target.map((arc,j)=>arc.map((p,i)=>[group.sproutFrom[j][i][0]+(p[0]-group.sproutFrom[j][i][0])*ease,group.sproutFrom[j][i][1]+(p[1]-group.sproutFrom[j][i][1])*ease]));
+ group.sproutPoints=points;
+ const stalks=[...group.children].slice(0,3),leaves=[...group.children].slice(3),sizes=[.64,.67,.54,.55];
+ group.sproutWidth=group.sproutWidthFrom+((branched?1.1:2.5)-group.sproutWidthFrom)*ease;
+ points.forEach((arc,j)=>{stalks[j].setAttribute('d',arc.map((p,i)=>(i?'L':'M')+p[0].toFixed(2)+','+p[1].toFixed(2)).join(''));stalks[j].setAttribute('stroke',branched?'#686446':'#748650');stalks[j].setAttribute('stroke-width',String(group.sproutWidth));});
+ group.sproutLeaves=targets.map((p,i)=>{
+  const from=group.sproutLeafFrom[i],turn=((p[2]-from[2]+540)%360)-180;
+  const next=[from[0]+(p[0]-from[0])*ease,from[1]+(p[1]-from[1])*ease,from[2]+turn*ease];
+  leaves[i].setAttribute('transform',`translate(${next[0]},${next[1]}) rotate(${next[2]}) scale(${sizes[i]*.88})`);return next;
+ });
 }
 
 // Leaf growth runs once for each new leaf, and explicitly restarts on Leaves On.
@@ -1376,7 +1413,7 @@ const breezeSprings=new Map();let breezePointer=null,breezeLast=0,oakGrowing=fal
 function motionPoint(id){return previous[id]||positions[id]}
 function applyBreezeMatrix(m,p){return {x:m[0]*p.x+m[2]*p.y+m[4],y:m[1]*p.x+m[3]*p.y+m[5]}}
 function composeBreezeMatrices(a,b){return [a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]]}
-function beginOakGrowth(){oakMaturityFrom=oakMaturity;oakTrunkFrom=oakTrunkHeight;oakGrowing=true;breezePointer=null;breezeSprings.clear();for(const id of Object.keys(paths)){paths[id].removeAttribute('transform');limbBarkGroups.get(id)?.group.removeAttribute('transform');els[id].style.translate='0px 0px'}}
+function beginOakGrowth(){youngSproutTransition++;oakMaturityFrom=oakMaturity;oakTrunkFrom=oakTrunkHeight;oakGrowing=true;breezePointer=null;breezeSprings.clear();for(const id of Object.keys(paths)){paths[id].removeAttribute('transform');limbBarkGroups.get(id)?.group.removeAttribute('transform');els[id].style.translate='0px 0px'}}
 function finishOakGrowth(){oakGrowing=false;breezeLast=0}
 $('world').addEventListener('pointermove',event=>{if(event.pointerType==='touch'){breezePointer=null;return}const world=$('world'),r=world.getBoundingClientRect(),scale=r.width/world.clientWidth||1;breezePointer={x:(event.clientX-r.left)/scale,y:(event.clientY-r.top)/scale}});
 $('world').addEventListener('pointerleave',()=>{breezePointer=null});window.addEventListener('blur',()=>{breezePointer=null});
