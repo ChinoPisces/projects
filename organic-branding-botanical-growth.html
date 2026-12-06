@@ -773,7 +773,7 @@ function captureLeafBudGrowth(){
   const sprout=foliageGroups.get(id)?.querySelector('.deep-tip-sprout');
   if(sprout?.sproutMode!=='young'||!sprout.sproutPoints||!data[id].children.some(visible))continue;
   const parent=motionPoint(id);
-  data[id].children.forEach((child,j)=>{const arc=sprout.sproutPoints[j],tip=arc[arc.length-1];previous[child]={x:parent.x+tip[0],y:parent.y+tip[1]};});
+  data[id].children.forEach((child,j)=>{const arc=sprout.sproutPoints[2-j],tip=arc[arc.length-1];previous[child]={x:parent.x+tip[0],y:parent.y+tip[1]};});
  }
  leafBudGrowth.clear();leafBudProgress=0;
 }
@@ -1102,7 +1102,7 @@ function syncDeepTipSprouts(){
   }
   let target=young;
   if(mode==='branches'){
-   target=data[id].children.map(child=>{
+   target=data[id].children.slice().reverse().map(child=>{
     const origin=b,end=motionPoint(child),geometry=woodGeometry(origin,end,child),points=[];
     for(let i=0;i<=steps;i++){const p=gnarledBranchPoint(origin,end,child,i/steps,geometry);points.push([p.x-origin.x,p.y-origin.y]);}
     return points;
