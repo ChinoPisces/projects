@@ -2070,7 +2070,17 @@ const inkMarkSurface=inkMark.querySelector('g');
 const inkMarkViewport=inkMark.querySelector('svg');
 const inkMarkPath=inkMarkViewport.querySelector('path');
 const inkReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let inkAppIndex=0,inkAppAnimating=false,inkAppManual=false;
+let inkAppIndex=0,inkAppAnimating=false,inkAppTimer;
+function scheduleInkApp(){
+ clearTimeout(inkAppTimer);
+ inkAppTimer=setTimeout(()=>{
+  if(document.hidden||inkReducedMotion.matches||bookCover.disabled||bookIntro.classList.contains('gone')||!inkAppButton.getClientRects().length){
+   scheduleInkApp();
+   return;
+  }
+  advanceInkApp();
+ },3000);
+}
 function showInkApp(index){
  inkAppIndex=index;
  const [name,color,viewBox,outline]=inkApps[index];
@@ -2085,6 +2095,7 @@ function advanceInkApp(){
  if(inkAppAnimating||bookCover.disabled||bookIntro.classList.contains('gone'))return;
  const next=(inkAppIndex+1)%inkApps.length;
  if(inkReducedMotion.matches){showInkApp(next);return}
+ clearTimeout(inkAppTimer);
  inkAppAnimating=true;
  inkMarkSurface.setAttribute('filter','url(#ink-app-distortion)');
  const startedAt=performance.now();
@@ -2104,14 +2115,12 @@ function advanceInkApp(){
   inkMark.style.transform='';
   inkDrop.style.opacity='';
   inkAppAnimating=false;
+  scheduleInkApp();
  });
 }
 showInkApp(0);
-inkAppButton.addEventListener('click',()=>{inkAppManual=true;advanceInkApp()});
-setInterval(()=>{
- if(inkAppManual||document.hidden||inkReducedMotion.matches||inkAppButton.matches(':hover,:focus')||!inkAppButton.getClientRects().length)return;
- advanceInkApp();
-},3200);
+inkAppButton.addEventListener('click',advanceInkApp);
+scheduleInkApp();
 bookCover.append(originalSeed,bookTitle,bookCopy,bookOpenLabel);introBook.append(bookRight,bookCover);bookIntro.append(introBook);bookIntro.classList.add('book-intro');$('startBtn').hidden=true;
 let bookOpening=false,bookDropTimer=0,bookRevealTimer=0;
 const bookRevealAnimations=[];
