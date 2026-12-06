@@ -450,11 +450,11 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  background:radial-gradient(ellipse clamp(130px,21vw,360px) clamp(135px,27vh,260px) at var(--flame-x) var(--flame-y),#ffae5631,#f9892920 36%,transparent 76%)}
 .desk-candle-light{z-index:2;mix-blend-mode:soft-light;
  background:
-  radial-gradient(ellipse clamp(160px,24vw,440px) 62vh at calc(50% - min(215px,31vw)) 31%,#ffd089c9,#ffbd6f62 33%,transparent 76%),
+  radial-gradient(ellipse clamp(160px,24vw,440px) 62vh at calc(50% - min(215px,31vw)) 31%,#ffd596f5,#ffbe6b91 38%,transparent 76%),
   radial-gradient(ellipse 68vw 78vh at var(--flame-x) var(--flame-y),#ffbc69b6,#f3a35056 38%,transparent 84%)}
 @keyframes desk-candle-flicker{
  0%,100%{opacity:.85} 8%{opacity:.54} 17%{opacity:.92} 24%{opacity:.71}
- 31%{opacity:.80} 42%{opacity:.48} 48%{opacity:.66} 62%{opacity:.96}
+ 31%{opacity:.80} 42%{opacity:.39} 48%{opacity:.64} 62%{opacity:.96}
  68%{opacity:.76} 77%{opacity:.86} 85%{opacity:.62} 92%{opacity:.78}
 }
 #intro.gone .desk-candle-glow,#intro.gone .desk-candle-light{animation-play-state:paused}
@@ -2478,7 +2478,11 @@ function drawPageCurl({w,h},x,y){
   return;
  }
  const nx=dx/length,ny=dy/length;
- const extent=.70*length,mx=w-extent*nx,my=h-extent*ny;
+ // As the corner crosses the spine, let the crease settle at the binding.
+ // At full turn the entire cover spans one page width to the left of it.
+ const acrossSpine=Math.max(0,Math.min(1,-x/w));
+ const extent=Math.min(length*(.70-.20*acrossSpine),w/Math.max(.001,nx));
+ const mx=w-extent*nx,my=h-extent*ny;
  const corners=[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
  const distance=p=>(p.x-mx)*nx+(p.y-my)*ny;
  const front=clipBookPage(corners,distance,-1);
