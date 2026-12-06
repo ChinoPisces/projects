@@ -428,6 +428,10 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  .plate-heading .title-artwork .handwritten-title{width:230px;max-width:none;transform:translateY(-16%);clip-path:polygon(0 16%,100% 16%,100% 100%,67% 100%,67% 90%,34% 90%,34% 100%,0 100%)}
 }
 #intro.book-intro{perspective:1800px;overflow:hidden;padding:20px;isolation:isolate}
+/* Tight contact at the page edges, with softer shadow away from the desk. */
+#intro.book-intro .book-page-right{box-shadow:inset 22px 0 28px -26px #634f38,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,0 2px 4px #21120866,8px 12px 17px -4px #21120866,16px 28px 40px -12px #1d100a66}
+#intro.book-intro .book-cover{box-shadow:inset 16px 0 24px -18px #6f593a,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,1px 3px 5px #2112082b}
+
 .intro-book{position:relative;width:min(900px,92vw);height:min(650px,86svh);transform:translateX(-25%);transition:transform 800ms cubic-bezier(.22,.7,.2,1);transform-style:preserve-3d;color:#4f4634}
 .intro-book.book-open{transform:translateX(0)}
 .book-page,.book-cover{position:absolute;top:0;width:50%;height:100%;box-sizing:border-box;background:#efe3c8;border:1px solid #8f784944;border-radius:4px;background-image:linear-gradient(100deg,#b39a6a18,transparent 28%,#fff9e63b 70%,#b1996b15)}
