@@ -645,7 +645,7 @@ function updateTrunkBark(x,y,height){
  if(!grain){
   const defs=$('svg').querySelector('defs'),clip=document.createElementNS(NS,'clipPath');clip.id='trunk-bark-clip';clip.setAttribute('clipPathUnits','userSpaceOnUse');
   const mask=document.createElementNS(NS,'use');mask.setAttribute('href','#trunk');clip.append(mask);defs.append(clip);
-  grain=document.createElementNS(NS,'g');grain.id='trunk-bark-detail';grain.setAttribute('clip-path','url(#trunk-bark-clip)');grain.setAttribute('pointer-events','none');$('edges').after(grain);
+  grain=document.createElementNS(NS,'g');grain.id='trunk-bark-detail';grain.setAttribute('clip-path','url(#trunk-bark-clip)');grain.setAttribute('pointer-events','none');$('trunk').after(grain);
   for(let i=0;i<13;i++){const path=document.createElementNS(NS,'path');path.setAttribute('fill','none');path.setAttribute('stroke',i%3===0?'#c4aa7d':'#30291f');path.setAttribute('stroke-width',i%3===0?'.7':String(.7+i%3*.35));path.setAttribute('opacity',i%3===0?'.27':'.31');path.setAttribute('stroke-linecap','round');grain.append(path)}
  }
  grain.style.display=height>.5?'':'none';
@@ -804,13 +804,13 @@ function updateOakTrunk(progress){
   const t=i/48,envelope=Math.sin(Math.PI*t)**2;
   const center=x+2.2*oakMaturity*envelope*Math.sin(t*Math.PI*6);
   const radius=oakMaturity*(34+26*Math.pow(1-t,1.25)+1.2*envelope*Math.sin(t*Math.PI*8+.6));
-  const py=y+12-(h+12)*t;
+  const py=y-h*t;
   left.push([center-radius,py]);right.push([center+radius,py]);
  }
  trunk.setAttribute('d','M'+left.map(p=>p.join(',')).join('L')+
   'Q'+x+','+(y-h-9)+' '+right[right.length-1].join(',')+
   'L'+right.reverse().map(p=>p.join(',')).join('L')+
-  'Q'+x+','+(y+20)+' '+left[0].join(',')+'Z');
+  'Q'+x+','+(y+4)+' '+left[0].join(',')+'Z');
  trunk.style.opacity=1;updateTrunkBark(x,y,h);
 }
 
