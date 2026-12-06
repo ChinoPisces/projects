@@ -420,7 +420,7 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 @media(max-width:760px) and (orientation:portrait){.mobile-header .title-artwork .handwritten-title{width:min(340px,100%)}.intro-title .title-artwork .handwritten-title{width:min(340px,86vw)}}
 
 #intro{transition:opacity .42s ease,visibility .42s ease}#intro .title-artwork{position:relative}#intro .intro-title-exit{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;overflow:visible}#intro.exiting{pointer-events:none}
-.growth-figure .figure-headline-art{display:block;max-width:120%;height:auto;opacity:.78}
+.growth-figure .figure-headline-art{display:block;max-width:none;height:auto;opacity:.78}
 .tree-node{transition:opacity .35s,transform .4s}
 
 @media (min-width:1440px) and (min-height:850px){
@@ -1652,7 +1652,7 @@ function syncGrowthFigures(){
  const world=$('world');
  for(const [id,title,copy] of growthFigureCopy){
   let el=growthFigures.get(id);
-  if(!el){el=document.createElement('aside');el.className='growth-figure';el.hidden=true;el.innerHTML='<strong><img class="figure-headline-art"></strong><span></span>';const a=growthFigureArtwork[id],img=el.querySelector('img');img.src=a.src;img.alt=title;img.width=a.width;img.height=a.height;img.style.width=(a.width/a.height*30)+'px';world.append(el);growthFigures.set(id,el);}
+  if(!el){el=document.createElement('aside');el.className='growth-figure';el.hidden=true;el.innerHTML='<strong><img class="figure-headline-art"></strong><span></span>';const a=growthFigureArtwork[id],img=el.querySelector('img');img.src=a.src;img.alt=title;img.width=a.width;img.height=a.height;img.style.width=(a.width*(30/333))+'px';world.append(el);growthFigures.set(id,el);}
   const pillars=main.every(visible),deep=roots.some(r=>expanded.has(r)),full=Object.values(data).filter(n=>!n.environment&&n.children.length).every(n=>expanded.has(n.id));
   const on=id==='roots'?stage===1:id==='deep'?stage===3:id==='canopy'?full:id==='propagation'?stage===4:(id==='branching'&&stage===2&&pillars);
   if(!on){clearInterval(el.typeTimer);clearTimeout(el.hideTimer);el.wasShown=false;el.autoDismissed=false;fadeGrowthFigure(el);continue;}
