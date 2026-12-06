@@ -2215,18 +2215,97 @@ bookCover.setAttribute('aria-description','Drag the lower-right corner left to o
 const curlShadow=bookCurl.querySelector('.book-curl-shadow');
 const curlBlur=bookCurl.querySelector('feGaussianBlur');
 const curlSurface=bookCurl.querySelector('.book-curl-surface');
-const curlBands=Array.from({length:36},()=>{
+const bookCurlDefs=bookCurl.querySelector('defs');
+const coverInk=document.createElementNS(NS,'image');
+coverInk.id='book-curl-cover-ink';
+bookCurlDefs.append(coverInk);
+const inkCanvas=document.createElement('canvas');
+const inkContext=inkCanvas.getContext('2d');
+const coverFrame=new Image();
+let coverFrameSource='';
+function loadCoverFrame(){
+ const css=getComputedStyle(bookCover,':after').backgroundImage;
+ const match=css.match(/^url\(["']?(.*?)["']?\)$/);
+ if(match&&match[1]!==coverFrameSource){coverFrameSource=match[1];coverFrame.src=coverFrameSource}
+}
+requestAnimationFrame(loadCoverFrame);
+const curlBands=Array.from({length:36},(_,i)=>{
  const band=document.createElementNS(NS,'path');
+ band.id='book-curl-band-'+i;
  band.setAttribute('stroke-width','.65');
  band.setAttribute('stroke-linejoin','round');
- curlSurface.append(band);
- return band;
+ const clip=document.createElementNS(NS,'clipPath');
+ clip.id='book-curl-ink-clip-'+i;
+ const boundary=document.createElementNS(NS,'use');
+ boundary.setAttribute('href','#'+band.id);
+ clip.append(boundary);bookCurlDefs.append(clip);
+ const inkLayer=document.createElementNS(NS,'g');
+ inkLayer.setAttribute('clip-path','url(#'+clip.id+')');
+ const ink=document.createElementNS(NS,'use');
+ ink.setAttribute('href','#'+coverInk.id);
+ inkLayer.append(ink);
+ curlSurface.append(band,inkLayer);
+ return {band,ink,inkLayer};
 });
+function captureCoverInk({w,h},omitFlower=false){
+ if(!w||!h||!inkContext)return;
+ const scale=Math.min(2,window.devicePixelRatio||1);
+ inkCanvas.width=Math.ceil(w*scale);inkCanvas.height=Math.ceil(h*scale);
+ const ctx=inkContext;
+ ctx.scale(scale,scale);
+ const cover=bookCover.getBoundingClientRect();
+ const frame=getComputedStyle(bookCover,':after');
+ if(coverFrame.complete&&coverFrame.naturalWidth){
+  const left=parseFloat(frame.left),right=parseFloat(frame.right);
+  const top=parseFloat(frame.top),bottom=parseFloat(frame.bottom);
+  const width=bookCover.clientWidth-left-right,height=bookCover.clientHeight-top-bottom;
+  const fit=Math.min(width/coverFrame.naturalWidth,height/coverFrame.naturalHeight);
+  const fw=coverFrame.naturalWidth*fit,fh=coverFrame.naturalHeight*fit;
+  ctx.drawImage(coverFrame,bookCover.clientLeft+left+(width-fw)/2,bookCover.clientTop+top+(height-fh)/2,fw,fh);
+ }
+ const title=bookTitle.querySelector('.handwritten-title');
+ if(title?.complete&&title.naturalWidth){
+  const r=title.getBoundingClientRect(),x=r.left-cover.left,y=r.top-cover.top;
+  ctx.save();
+  if(omitFlower){
+   ctx.beginPath();
+   ctx.rect(0,0,w,h);
+   ctx.rect(x+r.width*.45,y,r.width*.11,r.height*.09);
+   ctx.clip('evenodd');
+  }
+  ctx.drawImage(title,x,y,r.width,r.height);
+  ctx.restore();
+ }
+ for(const label of [bookCopy,bookOpenLabel]){
+  const style=getComputedStyle(label);
+  ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+  ctx.fillStyle=style.color;
+  ctx.textBaseline='middle';
+  if('letterSpacing' in ctx)ctx.letterSpacing=style.letterSpacing==='normal'?'0px':style.letterSpacing;
+  const range=document.createRange(),walker=document.createTreeWalker(label,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()){
+   const node=walker.currentNode;
+   for(const word of node.data.matchAll(/\S+/g)){
+    range.setStart(node,word.index);range.setEnd(node,word.index+word[0].length);
+    const r=range.getBoundingClientRect();
+    if(r.width)ctx.fillText(style.textTransform==='uppercase'?word[0].toUpperCase():word[0],r.left-cover.left,r.top+r.height/2-cover.top,r.width+.5);
+   }
+  }
+  if(label===bookOpenLabel){
+   const r=label.getBoundingClientRect();
+   ctx.fillStyle=style.borderBottomColor;
+   ctx.fillRect(r.left-cover.left,r.bottom-cover.top-1,r.width,1);
+  }
+ }
+ coverInk.setAttribute('width',w);coverInk.setAttribute('height',h);
+ coverInk.setAttribute('href',inkCanvas.toDataURL());
+}
 let pageDrag=null,pageCurlFrame=0,ignorePageClick=false,bookTouchX=null;
 function measurePageCurl(){
  const w=bookCover.offsetWidth,h=bookCover.offsetHeight;
  Object.assign(bookCurl.style,{left:bookCover.offsetLeft+'px',top:bookCover.offsetTop+'px',width:w+'px',height:h+'px',opacity:'1'});
  bookCurl.setAttribute('viewBox',[0,0,w,h].join(' '));
+ loadCoverFrame();captureCoverInk({w,h});
  return {w,h};
 }
 function clipBookPage(points,distance,side){
@@ -2268,8 +2347,7 @@ function drawPageCurl({w,h},x,y){
   const offset=radius*Math.sin(arc)-correction*u**3-d;
   const across=((p.x-mx)*-ny+(p.y-my)*nx)*height/(1250-height)*(1-u);
   const shadowX=shadow?height*.36:0,shadowY=shadow?height*.45:0;
-  return (p.x+nx*offset-ny*across+shadowX).toFixed(2)+','+
-   (p.y+ny*offset+nx*across+shadowY).toFixed(2);
+  return {x:p.x+nx*offset-ny*across+shadowX,y:p.y+ny*offset+nx*across+shadowY};
  }
  function stripPath(points,shadow=false){
   const outline=[];
@@ -2278,7 +2356,8 @@ function drawPageCurl({w,h},x,y){
    const count=shadow?18:3;
    for(let step=0;step<count;step++){
     const t=step/count;
-    outline.push(project({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t},shadow));
+    const p=project({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t},shadow);
+    outline.push(p.x.toFixed(2)+','+p.y.toFixed(2));
    }
   }
   return outline.length?'M'+outline.join('L')+'Z':'';
@@ -2294,9 +2373,23 @@ function drawPageCurl({w,h},x,y){
   const crest=Math.exp(-((u-.39)**2)/.026);
   const shade=Math.round(79+15*crest-15*Math.exp(-((u-.66)**2)/.039)+4*u);
   const color='hsl(39 47% '+shade+'%)';
-  curlBands[i].setAttribute('d',strip);
-  curlBands[i].setAttribute('fill',color);
-  curlBands[i].setAttribute('stroke',color);
+  const {band:paper,ink,inkLayer}=curlBands[i];
+  paper.setAttribute('d',strip);
+  paper.setAttribute('fill',color);
+  paper.setAttribute('stroke',color);
+  inkLayer.style.display=strip?'':'none';
+  if(!strip)continue;
+  // Map the printed cover through the same projected strip as the paper.
+  const p0={x:mx+nx*low,y:my+ny*low};
+  const p1={x:mx+nx*high,y:my+ny*high};
+  const q0=project(p0),q1=project(p1);
+  const tangentPoint=project({x:p0.x-ny,y:p0.y+nx});
+  const ax=(q1.x-q0.x)/(high-low),ay=(q1.y-q0.y)/(high-low);
+  const tx=tangentPoint.x-q0.x,ty=tangentPoint.y-q0.y;
+  const a=ax*nx-tx*ny,b=ay*nx-ty*ny,c=ax*ny+tx*nx,d=ay*ny+ty*nx;
+  const e=q0.x-a*p0.x-c*p0.y,f=q0.y-b*p0.x-d*p0.y;
+  ink.setAttribute('transform','matrix('+[a,b,c,d,e,f].join(' ')+')');
+  ink.setAttribute('opacity',String(.73+.22*Math.max(0,Math.cos(angle*u))));
  }
  bookCurl.removeAttribute('hidden');
 }
@@ -2311,7 +2404,7 @@ function settlePageCurl(page,x,y,open){
  cancelAnimationFrame(pageCurlFrame);
  introBook.classList.add('has-page-curl');
  introBook.classList.remove('is-dragging-page');
- if(open)revealTreeFromBook();
+ if(open){captureCoverInk(page,true);revealTreeFromBook()}
  const from=performance.now(),duration=open?680:260;
  const endX=open?-page.w:page.w;
  function frame(now){
