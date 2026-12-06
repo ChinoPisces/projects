@@ -526,7 +526,9 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 #scene.rail .mobile-guide-toggle{display:none!important}
 #scene.rail .mobile-header{position:static!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;background:none!important;border:0!important;padding:0!important}
 #scene.rail #stages.stage{position:static!important;display:flex!important;flex-direction:column!important;gap:6px;padding:0!important;background:none!important;border:0!important;overflow:visible!important;height:auto!important;width:auto!important}
-#scene.rail #stages button{width:100%!important;flex:0 0 auto!important;min-height:38px}
+#scene.rail #stages{align-items:center}
+#scene.rail #stages .label{display:block!important;order:-1;margin:4px 0 2px;text-align:center;font-size:11px;letter-spacing:.14em;color:#7b6c56;text-transform:uppercase}
+#scene.rail #stages button{width:100%!important;max-width:150px;flex:0 0 auto!important;min-height:0;padding:6px 10px;font-size:12px}
 #scene.rail .mobile-header .environment{display:flex!important;flex-wrap:wrap!important;justify-content:center;gap:6px;width:100%}
 #scene.rail .mobile-header .environment>*:not(button){flex:0 0 100%;text-align:center}
 #scene.rail .mobile-header .environment>button{flex:0 0 auto!important;padding:6px 12px;font-size:13px;white-space:nowrap}
@@ -1810,9 +1812,12 @@ function mobileTreeBounds(){
   if(!visible(id)||!visualStates.leaves)continue;
   const box=group.getBBox(),anchor=foliageAnchor(id);include(anchor.x+box.x,anchor.y+box.y,box.width,box.height);
  }
- for(const el of growthFigures.values())if(!el.hidden)include(el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight);
  if(!Number.isFinite(left))return null;
- return {x:(left+right)/2,y:(top+bottom)/2,width:Math.max(120,right-left),height:Math.max(150,bottom-top)};
+ const cx=(left+right)/2;let fl=left,fr=right,ft=top,fb=bottom;
+ for(const el of growthFigures.values())if(!el.hidden){fl=Math.min(fl,el.offsetLeft);fr=Math.max(fr,el.offsetLeft+el.offsetWidth);ft=Math.min(ft,el.offsetTop);fb=Math.max(fb,el.offsetTop+el.offsetHeight);}
+ // Keep the tree itself centred; the caption may only widen the frame symmetrically.
+ const half=Math.max(cx-fl,fr-cx);
+ return {x:cx,y:(ft+fb)/2,width:Math.max(120,2*half),height:Math.max(150,fb-ft)};
 }
 function queueMobileFraming(){
  if(!mobileMounted||!mobileIsFit||!started||planting||mobileCameraFrame)return;
@@ -1825,14 +1830,18 @@ function frameMobileTree(now){
  if(!width||!height)return;
  const bounds=mobileTreeBounds();if(!bounds)return;
  const target={x:bounds.x,y:bounds.y,scale:Math.min(1.1,(width-32)/(bounds.width+32),(height-32)/(bounds.height+32))};
- target.scale=Math.max(.04,target.scale);
+ // Never zoom out past the point where the world stops covering the view, so no bare strip shows.
+ const cover=Math.max(width/mobileWorldWidth,height/mobileWorldHeight),useCover=cover<=Math.min(width/mobileWorldWidth,height/mobileWorldHeight)*1.15;
+ target.scale=Math.max(.04,target.scale,useCover?cover:0);
  const elapsed=Math.min(64,Math.max(1,now-(mobileCameraLast||now-16)));mobileCameraLast=now;
  const blend=reduced.matches||!mobileCamera?1:1-Math.exp(-elapsed/110);
  if(!mobileCamera)mobileCamera={...target};
  for(const key of ['x','y','scale'])mobileCamera[key]+=(target[key]-mobileCamera[key])*blend;
  mobileScale=mobileCamera.scale;
  worldSpace.style.overflow='hidden';worldSpace.style.width=width+'px';worldSpace.style.height=height+'px';
- $('world').style.transform=`translate(${width/2-mobileCamera.x*mobileScale}px,${height/2-mobileCamera.y*mobileScale}px) scale(${mobileScale})`;
+ const place=(view,size,focus)=>size<=view?(view-size)/2:Math.min(0,Math.max(view-size,view/2-focus*mobileScale));
+ const tx=place(width,mobileWorldWidth*mobileScale,mobileCamera.x),ty=place(height,mobileWorldHeight*mobileScale,mobileCamera.y);
+ $('world').style.transform=`translate(${tx}px,${ty}px) scale(${mobileScale})`;
  viewport.scrollLeft=0;viewport.scrollTop=0;
  const output=mobileToolbar.querySelector('output'),label=Math.round(mobileScale*100)+'%';if(output.textContent!==label)output.textContent=label;
  const unsettled=Math.abs(target.x-mobileCamera.x)+Math.abs(target.y-mobileCamera.y)>.3||Math.abs(target.scale-mobileScale)>.0005;
@@ -1841,9 +1850,10 @@ function frameMobileTree(now){
 function fitMobileTree(){
  const viewport=$('viewport');if(!viewport.clientWidth||!viewport.clientHeight)return;
  mobileIsFit=true;
- const wide=viewport.clientWidth/viewport.clientHeight>1.25;
- const nextWidth=wide?1450:900;
- const height=wide?Math.max(850,Math.min(1100,Math.round(nextWidth*viewport.clientHeight/viewport.clientWidth))):Math.max(1000,Math.min(2400,Math.round(nextWidth*viewport.clientHeight/viewport.clientWidth)));
+ const aspect=viewport.clientWidth/viewport.clientHeight,wide=aspect>1.25;
+ // Size the stage to the view's own proportions so its backdrop always fills the frame.
+ let nextWidth=wide?1450:900,height=wide?Math.max(780,Math.min(1180,Math.round(1450/aspect))):Math.round(900/aspect);
+ if(!wide){if(height<1000){height=1000;nextWidth=Math.round(1000*aspect)}height=Math.min(2400,height)}
  const changed=height!==mobileWorldHeight||nextWidth!==mobileWorldWidth;mobileWorldWidth=nextWidth;mobileWorldHeight=height;
  $('world').style.setProperty('--mobile-world-width',nextWidth+'px');
  $('world').classList.toggle('narrow-world',!wide);
