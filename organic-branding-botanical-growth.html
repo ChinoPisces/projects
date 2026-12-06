@@ -2113,8 +2113,8 @@ const inkMarkSurface=inkMark.querySelector('g');
 const inkMarkViewport=inkMark.querySelector('svg');
 const inkMarkPath=inkMarkViewport.querySelector('path');
 const inkReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let inkAppIndex=0,inkAppAnimating=false,inkAppTimer;
-function scheduleInkApp(){
+let inkAppIndex=-1,inkAppAnimating=false,inkAppTimer;
+function scheduleInkApp(delay=3000){
  clearTimeout(inkAppTimer);
  inkAppTimer=setTimeout(()=>{
   if(document.hidden||inkReducedMotion.matches||bookCover.disabled||bookIntro.classList.contains('gone')||!inkAppButton.getClientRects().length){
@@ -2122,7 +2122,7 @@ function scheduleInkApp(){
    return;
   }
   advanceInkApp();
- },3000);
+ },delay);
 }
 function showInkApp(index){
  inkAppIndex=index;
@@ -2137,33 +2137,41 @@ function showInkApp(index){
 function advanceInkApp(){
  if(inkAppAnimating||bookCover.disabled||bookIntro.classList.contains('gone'))return;
  const next=(inkAppIndex+1)%inkApps.length;
+ const first=inkAppIndex<0;
+ const fromColor=first?'#0c0908':inkApps[inkAppIndex][1];
+ const toColor=inkApps[next][1];
  if(inkReducedMotion.matches){showInkApp(next);return}
  clearTimeout(inkAppTimer);
  inkAppAnimating=true;
  inkMarkSurface.setAttribute('filter','url(#ink-app-distortion)');
  const startedAt=performance.now();
  requestAnimationFrame(function drawInk(time){
-  const t=Math.min(1,(time-startedAt)/940);
+  const t=Math.max(0,Math.min(1,(time-startedAt)/(first?1250:940)));
   if(t>=.5&&inkAppIndex!==next)showInkApp(next);
   const swell=Math.sin(t*Math.PI);
   inkDistortion.setAttribute('scale',String(35*swell));
   inkMark.style.opacity=String(1-Math.pow(swell,2));
   inkMark.style.transformOrigin='center';
   inkMark.style.transform='scale('+(1-.76*swell)+') rotate('+(-18*Math.sin(2*Math.PI*t))+'deg)';
-  inkDrop.style.opacity=String(.82*Math.pow(swell,3));
-  inkDrop.style.transform='rotate('+(t*145)+'deg) scale('+(.35+.62*swell)+')';
+  const mix=t*t*(3-2*t)*100;
+  inkDrop.style.color='color-mix(in srgb,'+fromColor+' '+(100-mix)+'%,'+toColor+')';
+  inkDrop.style.opacity=String(.82*Math.pow(swell,first?2:3));
+  const twist=Math.sin(t*Math.PI*2)*.22*swell;
+  inkDrop.style.transform='rotate('+(t*145)+'deg) scale('+(.32+.66*swell+twist)+','+(.32+.66*swell-twist)+')';
   if(t<1){requestAnimationFrame(drawInk);return}
   inkMarkSurface.removeAttribute('filter');
   inkMark.style.opacity='';
   inkMark.style.transform='';
   inkDrop.style.opacity='';
+  inkDrop.style.color=toColor;
   inkAppAnimating=false;
   scheduleInkApp();
  });
 }
-showInkApp(0);
+inkAppButton.title='Show project apps';
+inkAppButton.setAttribute('aria-label','Show project apps');
 inkAppButton.addEventListener('click',advanceInkApp);
-scheduleInkApp();
+scheduleInkApp(650);
 bookCover.append(originalSeed,bookTitle,bookCopy,bookOpenLabel);introBook.append(bookRight,bookCover);bookIntro.append(introBook);bookIntro.classList.add('book-intro');$('startBtn').hidden=true;
 let bookOpening=false,bookDropTimer=0,bookRevealTimer=0;
 const bookRevealAnimations=[];
