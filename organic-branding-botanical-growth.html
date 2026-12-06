@@ -2359,6 +2359,7 @@ introBook.append(bookCurl,bookCornerGrip);
 bookCover.setAttribute('aria-description','Drag the lower-right corner left to open, or press Enter.');
 const curlSurface=bookCurl.querySelector('.book-curl-surface');
 const curlCastShadow=bookCurl.querySelector('.book-curl-shadow');
+const curlShadowBlur=bookCurl.querySelector('#book-curl-soft-shadow feGaussianBlur');
 const bookCurlDefs=bookCurl.querySelector('defs');
 const coverInk=document.createElementNS(NS,'image');
 coverInk.id='book-curl-cover-ink';
@@ -2528,7 +2529,9 @@ function drawPageCurl({w,h},x,y){
   return outline.length?'M'+outline.join('L')+'Z':'';
  }
  curlCastShadow.setAttribute('d',stripPath(flap,true));
- curlCastShadow.setAttribute('opacity',String(lift*Math.min(.28,length/w*.70)));
+ const shadowStrength=Math.min(.36,length/w*.96);
+ curlCastShadow.setAttribute('opacity',String(shadowStrength*lift**1.5));
+ curlShadowBlur.setAttribute('stdDeviation',String(6+8*(1-lift)));
  for(let i=0;i<curlBands.length;i++){
   const low=extent*i/curlBands.length,high=extent*(i+1)/curlBands.length;
   const band=clipBookPage(clipBookPage(flap,p=>distance(p)-low,1),p=>distance(p)-high,-1);
