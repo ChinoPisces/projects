@@ -2207,20 +2207,13 @@ bookCurl.classList.add('book-page-curl');
 bookCurl.setAttribute('aria-hidden','true');
 bookCurl.setAttribute('hidden','');
 bookCurl.innerHTML=`
- <defs>
-  <filter id="book-curl-shadow" x="-70%" y="-70%" width="240%" height="240%">
-   <feGaussianBlur stdDeviation="6"/>
-  </filter>
- </defs>
- <path class="book-curl-shadow" fill="#35200e" filter="url(#book-curl-shadow)"/>
+ <defs></defs>
  <g class="book-curl-surface"></g>
 `;
 const bookCornerGrip=document.createElement('div');
 bookCornerGrip.className='book-corner-grip';bookCornerGrip.setAttribute('aria-hidden','true');
 introBook.append(bookCurl,bookCornerGrip);
 bookCover.setAttribute('aria-description','Drag the lower-right corner left to open, or press Enter.');
-const curlShadow=bookCurl.querySelector('.book-curl-shadow');
-const curlBlur=bookCurl.querySelector('feGaussianBlur');
 const curlSurface=bookCurl.querySelector('.book-curl-surface');
 const bookCurlDefs=bookCurl.querySelector('defs');
 const coverInk=document.createElementNS(NS,'image');
@@ -2348,30 +2341,25 @@ function drawPageCurl({w,h},x,y){
  const turn=Math.min(1,length/w),angle=Math.PI*(.67+.30*turn);
  const radius=extent/angle,tipProjection=extent-length;
  const correction=radius*Math.sin(angle)-tipProjection;
- function project(p,shadow=false){
+ function project(p){
   const d=Math.max(0,distance(p)),u=Math.min(1,d/extent);
   const arc=angle*u,height=radius*(1-Math.cos(arc))*(1-.57*turn);
   const offset=radius*Math.sin(arc)-correction*u**3-d;
   const across=((p.x-mx)*-ny+(p.y-my)*nx)*height/(1250-height)*(1-u);
-  const shadowX=shadow?height*.36:0,shadowY=shadow?height*.45:0;
-  return {x:p.x+nx*offset-ny*across+shadowX,y:p.y+ny*offset+nx*across+shadowY};
+  return {x:p.x+nx*offset-ny*across,y:p.y+ny*offset+nx*across};
  }
- function stripPath(points,shadow=false){
+ function stripPath(points){
   const outline=[];
   for(let i=0;i<points.length;i++){
    const a=points[i],b=points[(i+1)%points.length];
-   const count=shadow?18:3;
-   for(let step=0;step<count;step++){
-    const t=step/count;
-    const p=project({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t},shadow);
+   for(let step=0;step<3;step++){
+    const t=step/3;
+    const p=project({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
     outline.push(p.x.toFixed(2)+','+p.y.toFixed(2));
    }
   }
   return outline.length?'M'+outline.join('L')+'Z':'';
  }
- curlShadow.setAttribute('d',stripPath(flap,true));
- curlShadow.setAttribute('opacity',String(Math.min(.36,length/w*.95)));
- curlBlur.setAttribute('stdDeviation',String(2+Math.min(9,length*.036)));
  for(let i=0;i<curlBands.length;i++){
   const low=extent*i/curlBands.length,high=extent*(i+1)/curlBands.length;
   const band=clipBookPage(clipBookPage(flap,p=>distance(p)-low,1),p=>distance(p)-high,-1);
@@ -2394,6 +2382,8 @@ function drawPageCurl({w,h},x,y){
   const ax=(q1.x-q0.x)/(high-low),ay=(q1.y-q0.y)/(high-low);
   const tx=tangentPoint.x-q0.x,ty=tangentPoint.y-q0.y;
   const a=ax*nx-tx*ny,b=ay*nx-ty*ny,c=ax*ny+tx*nx,d=ay*ny+ty*nx;
+  // A reversal of orientation means the reader is looking at the blank reverse.
+  if(a*d-b*c<=0){inkLayer.style.display='none';continue}
   const e=q0.x-a*p0.x-c*p0.y,f=q0.y-b*p0.x-d*p0.y;
   ink.setAttribute('transform','matrix('+[a,b,c,d,e,f].join(' ')+')');
   ink.setAttribute('opacity',String(.73+.22*Math.max(0,Math.cos(angle*u))));
@@ -2443,8 +2433,8 @@ function showPageHint(show){
  }
  const page=pageHint;
  const fromX=page.x,fromY=page.y;
- const toX=page.w-(show?Math.min(34,page.w*.09):0);
- const toY=page.h-(show?Math.min(28,page.h*.055):0);
+ const toX=page.w-(show?Math.min(50,page.w*.13):0);
+ const toY=page.h-(show?Math.min(41,page.h*.08):0);
  const startedAt=performance.now();
  introBook.classList.add('has-page-curl');
  function frame(now){
@@ -2501,7 +2491,7 @@ function finishPageDrag(event,cancelled){
  const p=pageDrag;pageDrag=null;
  if(!p.moved){clearPageCurl();return}
  ignorePageClick=true;
- const open=!cancelled&&p.w-p.x>=Math.min(120,p.w*.28);
+ const open=!cancelled&&p.originX-p.x>=Math.min(120,p.w*.28);
  settlePageCurl(p,p.x,p.y,open);
 }
 bookCover.addEventListener('pointerup',event=>{
