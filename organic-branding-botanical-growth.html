@@ -767,7 +767,7 @@ function updateOakTrunk(progress){
  if(!seed||oakTrunkHeight<.5){trunk.style.opacity=0;const grain=$('trunk-bark-detail');if(grain)grain.style.display='none';return}
  const h=oakTrunkHeight,x=seed.x,y=seed.y;
  // Broad root flare, gently tapering column and a rounded, overlapping branch joint.
- trunk.setAttribute('d',`M${x-39*oakMaturity},${y+12}C${x-33*oakMaturity},${y-3} ${x-27*oakMaturity},${y-h*.16} ${x-31*oakMaturity},${y-h*.28}C${x-36*oakMaturity},${y-h*.43} ${x-24*oakMaturity},${y-h*.51} ${x-28*oakMaturity},${y-h*.63}C${x-33*oakMaturity},${y-h*.78} ${x-27*oakMaturity},${y-h*.86} ${x-30*oakMaturity},${y-h}Q${x},${y-h-9} ${x+30*oakMaturity},${y-h}C${x+24*oakMaturity},${y-h*.85} ${x+34*oakMaturity},${y-h*.72} ${x+29*oakMaturity},${y-h*.60}C${x+22*oakMaturity},${y-h*.44} ${x+33*oakMaturity},${y-h*.32} ${x+29*oakMaturity},${y-h*.19}Q${x+31*oakMaturity},${y-1} ${x+39*oakMaturity},${y+12}Q${x},${y+20} ${x-39*oakMaturity},${y+12}Z`);
+ trunk.setAttribute('d',`M${x-50*oakMaturity},${y+12}C${x-47*oakMaturity},${y-3} ${x-43*oakMaturity},${y-h*.16} ${x-40*oakMaturity},${y-h*.28}C${x-37*oakMaturity},${y-h*.43} ${x-34*oakMaturity},${y-h*.51} ${x-32*oakMaturity},${y-h*.63}C${x-30*oakMaturity},${y-h*.78} ${x-27*oakMaturity},${y-h*.86} ${x-26*oakMaturity},${y-h}Q${x},${y-h-9} ${x+26*oakMaturity},${y-h}C${x+27*oakMaturity},${y-h*.85} ${x+30*oakMaturity},${y-h*.72} ${x+32*oakMaturity},${y-h*.60}C${x+35*oakMaturity},${y-h*.44} ${x+40*oakMaturity},${y-h*.32} ${x+43*oakMaturity},${y-h*.19}Q${x+47*oakMaturity},${y-1} ${x+50*oakMaturity},${y+12}Q${x},${y+20} ${x-50*oakMaturity},${y+12}Z`);
  trunk.style.opacity=1;updateTrunkBark(x,y,h);
 }
 
@@ -821,7 +821,7 @@ function updateYoungSprout(progress){
   group=document.createElementNS(NS,'g');group.id='young-tree-sprout';
   for(let i=0;i<3;i++){const stalk=document.createElementNS(NS,'path');stalk.setAttribute('fill','none');stalk.setAttribute('stroke-linecap','round');group.append(stalk);}
   [[0,-25,-65,.64],[1,-43,65,.67],[0,-61,-48,.54],[0,-76,0,.55]].forEach(([x,y,angle,size])=>group.append(botanicalLeaf(x,y,angle,size,0,'#8b9e63',true)));
-  $('botanical-foliage').after(group);
+  $('edges').before(group);
  }
  group.style.display='';
  const seed=motionPoint('seed');if(!seed)return;
