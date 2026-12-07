@@ -2595,9 +2595,15 @@ bookPagePreview.append(acornGlowCanvas);
 let seedHeldOnPage=false,heldRevealAnimations=null;
 // The acorn glows on the open page, then falls to the ground as the camera moves in.
 let glowAnchor=null,glowTracking=false,glowLanding=null,glowActive=false;
+// The acorn's vertical axis: straight above where it will land in the guide.
+function glowAxisX(){
+ if(seedFlight){const frames=seedFlight.effect.getKeyframes(),last=frames[frames.length-1];const x=parseFloat(last.left)+parseFloat(last.width)/2;if(Number.isFinite(x))return x}
+ return innerWidth/2;
+}
 function trackGlowToPrint(){
  if(!glowTracking)return;
- const r=bookPreviewAcorn.getBoundingClientRect();glowAnchor={left:r.left,top:r.top,width:r.width,height:r.height};
+ // Match the printed acorn's height and size, but sit on the centre axis rather than over the page.
+ const r=bookPreviewAcorn.getBoundingClientRect();glowAnchor={left:glowAxisX()-r.width/2,top:r.top,width:r.width,height:r.height};
  const g=glowRectFor(glowAnchor);Object.assign(acornGlowCanvas.style,{left:g.left+'px',top:g.top+'px',width:g.width+'px',height:g.height+'px'});
  requestAnimationFrame(trackGlowToPrint);
 }
@@ -2636,7 +2642,7 @@ function settleGlowInView(){
  if(!glowAnchor||acornGlowCanvas.hidden)return;
  const base=parseFloat(bookPreviewAcorn.style.width)||glowAnchor.width;
  const w=Math.min(glowAnchor.width,base*1.4),h=w*(glowAnchor.height/glowAnchor.width);
- const target={left:innerWidth/2-w/2,top:innerHeight*.3-h/2,width:w,height:h};
+ const target={left:glowAxisX()-w/2,top:innerHeight*.3-h/2,width:w,height:h};
  const a=glowRectFor(glowAnchor),b=glowRectFor(target),box=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
  glowAnchor=target;Object.assign(acornGlowCanvas.style,box(b));
  // Reach the middle quickly, arriving at rest, then go straight into the slow-starting fall.
