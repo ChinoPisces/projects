@@ -469,7 +469,8 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .book-preview-acorn{position:absolute;z-index:9;transform:translate(-50%,-50%);pointer-events:none}
 .book-preview-note{position:absolute;left:50%;z-index:9;width:min(300px,73%);margin:0;transform:translateX(-50%);text-align:center;text-wrap:balance;color:#514437;font:14px/1.5 'Playfair Display',Georgia,serif;pointer-events:none}
 .book-preview-note > p{margin:0}
-.book-preview-note > p + p{margin-top:.85em}
+.book-preview-note > .book-purpose-note{margin-top:clamp(25px,4svh,36px)}
+.book-preview-note > .book-autoplay-note{margin-top:.9em;font-size:.86em;line-height:1.45}
 /* Tight contact at the page edges, with softer shadow away from the desk. */
 #intro.book-intro .book-page-right{box-shadow:inset 22px 0 28px -26px #634f38,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,0 2px 4px #21120866,8px 12px 17px -4px #21120866,16px 28px 40px -12px #1d100a66}
 #intro.book-intro .book-cover{box-shadow:inset 16px 0 24px -18px #6f593a,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,1px 3px 5px #2112082b}
@@ -2652,8 +2653,12 @@ bookPreviewNote.className='book-preview-note';
 const bookAcornCaption=document.createElement('p');
 bookAcornCaption.textContent='For this presentation, we’ll use the acorn to represent an organization’s logo.';
 const bookPurposeNote=document.createElement('p');
+bookPurposeNote.className='book-purpose-note';
 bookPurposeNote.textContent='This interactive guide uses a growing tree to show how a brand’s identity comes together. The acorn represents an organization’s logo, and the roots, branches, and leaves show how its strategy, values, and creative work connect.';
-bookPreviewNote.append(bookAcornCaption,bookPurposeNote);
+const bookAutoplayNote=document.createElement('p');
+bookAutoplayNote.className='book-autoplay-note';
+bookAutoplayNote.textContent='The story plays automatically. Feel free to explore at your own pace.';
+bookPreviewNote.append(bookAcornCaption,bookPurposeNote,bookAutoplayNote);
 bookPagePreview.append(bookPreviewAcorn,bookPreviewNote);
 function positionBookAcorn(){
  const flower=coverFlowerLaunchRect(),page=bookPagePreview.getBoundingClientRect();
