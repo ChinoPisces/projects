@@ -836,6 +836,32 @@ function trunkAxis(x,y,height,t){
  const radius=oakMaturity*(34+26*Math.pow(1-tt,1.25)+1.2*envelope*Math.sin(tt*Math.PI*8+.6)+11*collar*collar*Math.min(1,height/60));
  return {centre,radius,y:y-height*t};
 }
+// Where the three main limbs leave the trunk, the trunk's bark has faded and the limbs' has not begun.
+// A few braided vertical furrows bridge that crotch, clipped to the trunk and main limbs so they stay on the wood.
+function updateForkBark(x,y,height){
+ let fork=$('fork-bark-detail');
+ if(!fork){
+  const defs=$('svg').querySelector('defs'),clip=document.createElementNS(NS,'clipPath');clip.id='fork-bark-clip';clip.setAttribute('clipPathUnits','userSpaceOnUse');
+  const ids=['trunk'];main.forEach(id=>{if(paths[id]){if(!paths[id].id)paths[id].id='limb-'+id;ids.push(paths[id].id)}});
+  ids.forEach(ref=>{const u=document.createElementNS(NS,'use');u.setAttribute('href','#'+ref);clip.append(u)});defs.append(clip);
+  fork=document.createElementNS(NS,'g');fork.id='fork-bark-detail';fork.setAttribute('clip-path','url(#fork-bark-clip)');fork.setAttribute('pointer-events','none');
+  for(let i=0;i<9;i++){const p=document.createElementNS(NS,'path');p.setAttribute('fill',i%3===2?'#d6bc8e':'#21190f');p.setAttribute('fill-opacity',i%3===2?'.16':'.55');fork.append(p)}
+ }
+ const anchor=$('limb-bark-detail')||$('edges');if(fork.previousSibling!==anchor)anchor.after(fork);
+ fork.style.display=height>.5?'':'none';fork.style.opacity=$('trunk-bark-detail').style.opacity;
+ const top=trunkAxis(x,y,height,1),low=trunkAxis(x,y,height,.72);
+ const scale=Math.max(.5,oakMaturity);
+ [...fork.children].forEach((p,i)=>{
+  // Spread across the crotch, rising from the upper trunk and fanning gently toward the limbs.
+  const u=-.62+1.24*(i+.5)/9+(barkRand(i+700)-.5)*.08,rise=.35+.35*barkRand(i+710),pts=[];
+  for(let j=0;j<=14;j++){
+   const t=j/14,ty=low.y+(top.y-height*rise-low.y)*t,c=low.centre+(top.centre-low.centre)*Math.min(1,t*1.4),r=low.radius+(top.radius-low.radius)*Math.min(1,t*1.4);
+   const fan=1+.55*t*t,wob=.05*Math.sin(t*7+i*1.9)+.02*Math.sin(t*17+i);
+   pts.push([c+r*(u*fan+wob),ty]);
+  }
+  p.setAttribute('d',barkRibbon(pts,scale*(i%3===2?.8:1.15+.9*barkRand(i+720)),i*2.7+5,barkRand(i+730)<.3));
+ });
+}
 const BARK_FURROWS=22,BARK_CRACKS=46,BARK_SHADES=7;
 function updateTrunkBark(x,y,height){
  let grain=$('trunk-bark-detail');
@@ -855,6 +881,7 @@ function updateTrunkBark(x,y,height){
  grain.style.display=height>.5?'':'none';
  grain.style.opacity=String(Math.max(0,Math.min(1,(oakMaturity-.2)/.6)));
  const signature=[x,y,height,oakMaturity,oakBaseShift].map(v=>(+v).toFixed(2)).join(',');if(grain.dataset.geometry===signature)return;grain.dataset.geometry=signature;
+ updateForkBark(x,y,height);
  const T0=-.2,T1=1.06,STEPS=34,axis=[];
  for(let j=0;j<=STEPS;j++)axis.push(trunkAxis(x,y,height,T0+(T1-T0)*j/STEPS));
  const at=(j,u)=>[axis[j].centre+u*axis[j].radius,axis[j].y];
