@@ -962,7 +962,7 @@ function rootSpreadCentre(x,y,depth){
   for(let k=0;k+1<n.length;k+=2){const px=+n[k],py=+n[k+1];if(py>=y+3&&py<=y+depth){if(px<lo)lo=px;if(px>hi)hi=px}}
  }
  if(!(hi>lo))return 0;
- return Math.max(-30,Math.min(30,(lo+hi)/2-x));
+ return Math.max(-15,Math.min(15,((lo+hi)/2-x)*.5));
 }
 function updateOakTrunk(progress){
  oakMaturity=oakMaturityFrom+(treeMaturityTarget()-oakMaturityFrom)*progress;
