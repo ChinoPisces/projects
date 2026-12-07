@@ -430,7 +430,8 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  .plate-heading .title-artwork .handwritten-title{width:230px;max-width:none;transform:translateY(-15%);clip-path:polygon(0 9%,100% 9%,100% 100%,67% 100%,67% 86%,34% 86%,34% 100%,0 100%)}
 }
 #intro.book-intro{perspective:1800px;overflow:hidden;padding:20px;isolation:isolate;background:transparent}
-#intro.book-intro.page-revealing .book-page-right{background:transparent}
+#intro.book-intro .book-page-preview{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;isolation:isolate}
+#intro.book-intro .book-page-preview > .world{position:absolute;left:0;top:0;min-width:0!important;min-height:0!important;transform-origin:0 0}
 /* Tight contact at the page edges, with softer shadow away from the desk. */
 #intro.book-intro .book-page-right{box-shadow:inset 22px 0 28px -26px #634f38,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,0 2px 4px #21120866,8px 12px 17px -4px #21120866,16px 28px 40px -12px #1d100a66}
 #intro.book-intro .book-cover{box-shadow:inset 16px 0 24px -18px #6f593a,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,1px 3px 5px #2112082b}
@@ -1609,7 +1610,7 @@ $('all').onclick=()=>{setStage(1);beginGuidedGrowth();};$('collapse').onclick=()
 let seedFlight=null,seedLaunchRect=null;
 function returnOriginalSeed(){resetOakGrowth();if(seedFlight){seedFlight.cancel();seedFlight=null}originalSeed.className='intro-seed';originalSeed.removeAttribute('style');$('intro').prepend(originalSeed);const button=els.seed.querySelector('button');button.textContent='✦';els.seed.classList.remove('plant-flight')}
 const oldReset=$('reset').onclick;$('reset').onclick=()=>{returnOriginalSeed();oldReset()};
-$('startBtn').onclick=(previewRoots=false)=>{clearTimeout(plantTimer);const rect=seedLaunchRect||originalSeed.getBoundingClientRect();seedLaunchRect=null;originalSeed.className='intro-seed in-flight';document.body.append(originalSeed);Object.assign(originalSeed.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});if(!introExiting)$('intro').classList.add('gone');$('scene').classList.add('active');started=true;stage=previewRoots===true?1:0;woodGrowthStage=stage;expanded.clear();if(stage===1)expanded.add('seed');planting=true;layout();const seed=positions.seed;previous={};Object.keys(els).forEach(id=>{previous[id]={x:seed.x,y:seed.y};els[id].style.left=seed.x+'px';els[id].style.top=seed.y+'px'});els.seed.classList.add('plant-flight');$('viewport').scrollLeft=($('world').getBoundingClientRect().width-$('viewport').clientWidth)/2;render();const button=els.seed.querySelector('button');button.textContent='';const dest=button.getBoundingClientRect();const duration=reduced.matches?0:950;seedFlight=originalSeed.animate([{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'},{left:dest.left+'px',top:dest.top+'px',width:dest.width+'px',height:dest.height+'px'}],{duration,easing:'ease-in',fill:'forwards'});seedFlight.onfinish=()=>{seedFlight.cancel();seedFlight=null;originalSeed.removeAttribute('style');originalSeed.className='intro-seed landed';button.append(originalSeed);els.seed.classList.remove('plant-flight');setStage(1);beginGuidedGrowth();$('live').textContent='Roots established. The brand will grow in stages.'}};window.addEventListener('resize',()=>{if(started){oakResizing=true;render()}});
+$('startBtn').onclick=()=>{clearTimeout(plantTimer);const rect=seedLaunchRect||originalSeed.getBoundingClientRect();seedLaunchRect=null;originalSeed.className='intro-seed in-flight';document.body.append(originalSeed);Object.assign(originalSeed.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});if(!introExiting)$('intro').classList.add('gone');$('scene').classList.add('active');started=true;stage=0;woodGrowthStage=0;expanded.clear();planting=true;layout();const seed=positions.seed;previous={};Object.keys(els).forEach(id=>{previous[id]={x:seed.x,y:seed.y};els[id].style.left=seed.x+'px';els[id].style.top=seed.y+'px'});els.seed.classList.add('plant-flight');$('viewport').scrollLeft=($('world').getBoundingClientRect().width-$('viewport').clientWidth)/2;render();const button=els.seed.querySelector('button');button.textContent='';const dest=button.getBoundingClientRect();const duration=reduced.matches?0:950;seedFlight=originalSeed.animate([{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'},{left:dest.left+'px',top:dest.top+'px',width:dest.width+'px',height:dest.height+'px'}],{duration,easing:'ease-in',fill:'forwards'});seedFlight.onfinish=()=>{seedFlight.cancel();seedFlight=null;originalSeed.removeAttribute('style');originalSeed.className='intro-seed landed';button.append(originalSeed);els.seed.classList.remove('plant-flight');setStage(1);beginGuidedGrowth();$('live').textContent='Roots established. The brand will grow in stages.'}};window.addEventListener('resize',()=>{if(started){oakResizing=true;render()}});
 // Each branch rotates at its own joint and inherits its parent’s complete motion.
 const breezeSprings=new Map();let breezePointer=null,breezeLast=0,oakGrowing=false;
 function motionPoint(id){return previous[id]||positions[id]}
@@ -1982,7 +1983,7 @@ $('world').addEventListener('click',event=>{
  event.preventDefault();event.stopImmediatePropagation();mobileIsFit=false;setMobileScale(.85,point);
 },true);
 const mobileStart=$('startBtn').onclick;
-$('startBtn').onclick=previewRoots=>{if(mobileMounted){$('scene').classList.add('active');fitMobileTree()}mobileStart(previewRoots)};
+$('startBtn').onclick=()=>{if(mobileMounted){$('scene').classList.add('active');fitMobileTree()}mobileStart()};
 mobileMedia.addEventListener('change',mountMobile);
 window.addEventListener('resize',()=>{if(mobileMounted&&started&&mobileIsFit)fitMobileTree()});
 mobileAbout.addEventListener('toggle',()=>{if(mobileMounted&&started&&mobileIsFit)fitMobileTree()});
@@ -2309,23 +2310,60 @@ scheduleInkApp(650);
 bookCover.append(originalSeed,bookTitle,bookCopy,bookOpenLabel);introBook.append(bookRight,bookCover);bookIntro.append(introBook);bookIntro.classList.add('book-intro');$('startBtn').hidden=true;
 let bookOpening=false,bookDropTimer=0,bookRevealTimer=0;
 const bookRevealAnimations=[];
+const bookPagePreview=document.createElement('div');
+const bookPreviewWorld=document.createElement('div');
+bookPagePreview.className='book-page-preview';
+bookPreviewWorld.className='world';
+bookPagePreview.setAttribute('aria-hidden','true');
+bookPagePreview.append(bookPreviewWorld);bookRight.append(bookPagePreview);
 let bookWindowFrame=0;
 function clearBookWindow(){
  cancelAnimationFrame(bookWindowFrame);
  bookWindowFrame=0;
- bookIntro.classList.remove('page-revealing');
- bookDeskBackdrop.style.clipPath='';
 }
-function paintBookWindow(){
- const page=bookRight.getBoundingClientRect(),desk=bookIntro.getBoundingClientRect();
- const x0=Math.max(0,page.left-desk.left+1),y0=Math.max(0,page.top-desk.top+1);
- const x1=Math.min(desk.width,page.right-desk.left-1),y1=Math.min(desk.height,page.bottom-desk.top-1);
- if(x1>x0&&y1>y0){
-  // Cut a window in the desk layer while the cover and curl remain above it.
-  bookDeskBackdrop.style.clipPath='polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+
-   x0+'px '+y0+'px,'+x0+'px '+y1+'px,'+x1+'px '+y1+'px,'+x1+'px '+y0+'px,'+x0+'px '+y0+'px)';
+function measureBookBackground(){
+ const scene=$('scene'),world=$('world');
+ const wasActive=scene.classList.contains('active');
+ if(!wasActive){
+  scene.classList.add('active');
+  if(mobileMounted)fitMobileTree();
  }
- bookWindowFrame=requestAnimationFrame(paintBookWindow);
+ const width=world.offsetWidth,height=world.offsetHeight;
+ const worldRect=world.getBoundingClientRect();
+ const background=getComputedStyle(world).background;
+ if(!wasActive)scene.classList.remove('active');
+ bookPreviewWorld.style.setProperty('background',background,'important');
+ Object.assign(bookPreviewWorld.style,{width:width+'px',height:height+'px'});
+ return {width,height,worldRect};
+}
+function fitBookBackground(){
+ if(bookOpening)return;
+ const {width,height}=measureBookBackground();
+ const w=bookRight.clientWidth,h=bookRight.clientHeight;
+ if(!width||!height||!w||!h)return;
+ const scale=Math.max(w/width,h/height);
+ bookPreviewWorld.style.transform='translate('+((w-width*scale)/2)+'px,'+((h-height*scale)/2)+'px) scale('+scale+')';
+}
+new ResizeObserver(fitBookBackground).observe(bookRight);
+fitBookBackground();
+function followBookBackground(page,full,cameraScale){
+ clearBookWindow();
+ const {width,height,worldRect}=measureBookBackground();
+ const w=bookRight.clientWidth,h=bookRight.clientHeight;
+ if(!width||!height||!w||!h)return;
+ const initialScale=Math.max(w/width,h/height);
+ const finalScale=worldRect.width/width;
+ const finalX=worldRect.left+worldRect.width/2-full.left-full.width/2;
+ const finalY=worldRect.top+worldRect.height/2-full.top-full.height/2;
+ function frame(){
+  const zoom=bookRight.getBoundingClientRect().width/page.width;
+  const t=Math.max(0,Math.min(1,(zoom-1)/Math.max(.001,cameraScale-1)));
+  const scale=(initialScale+(finalScale-initialScale)*t)/zoom;
+  const x=(w-width*scale)/2+finalX*t/zoom,y=(h-height*scale)/2+finalY*t/zoom;
+  bookPreviewWorld.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+  bookWindowFrame=requestAnimationFrame(frame);
+ }
+ frame();
 }
 function revealTreeFromBook(){
  const zoomClickTime=document.timeline.currentTime;
@@ -2339,7 +2377,7 @@ function revealTreeFromBook(){
  const layoutLeft=bookRect.left-matrix.m41,layoutTop=bookRect.top-matrix.m42;
  const pageX=page.left-bookRect.left,pageY=page.top-bookRect.top;
  // Prepare the real tree and measure the final landing before the camera moves.
- seedLaunchRect=rect;plantAfterIntroExit(!reduced.matches);morphSeedFlower();
+ seedLaunchRect=rect;plantAfterIntroExit();morphSeedFlower();
  const zoom=reduced.matches?0:1500;
  introBook.classList.add('book-open');
  const scene=$('scene'),full=scene.getBoundingClientRect();
@@ -2350,12 +2388,12 @@ function revealTreeFromBook(){
   const targetY=full.top+full.height/2-layoutTop-(pageY+page.height/2)*scale;
   const target=`matrix(${scale},0,0,${scale},${targetX},${targetY})`;
   const easing='cubic-bezier(.65,0,1,.4)';
-  // The guide stays in place behind the page as the book camera moves.
+  // Carry the printed background with the book camera while the real guide fades in.
+  bookRevealAnimations.push(scene.animate([{opacity:0},{opacity:1}],{duration:zoom,easing:'ease-in-out',fill:'both'}));
   bookRevealAnimations.push(introBook.animate([{transform:initial,opacity:1},{transform:target,opacity:0}],{duration:zoom,easing,fill:'both'}));
   for(const animation of bookRevealAnimations)animation.startTime=zoomClickTime;
   bookRevealAnimations.push(bookIntro.animate([{opacity:1,offset:0},{opacity:0,offset:1}],{duration:zoom,easing:'ease-in-out',fill:'both'}));
-  bookIntro.classList.add('page-revealing');
-  paintBookWindow();
+  followBookBackground(page,full,scale);
  }
  bookRevealTimer=setTimeout(()=>{
   bookIntro.classList.add('gone');clearBookWindow();scene.classList.remove('book-revealing');introExiting=false;
@@ -2703,7 +2741,7 @@ $('reset').onclick=()=>{
  clearTimeout(bookDropTimer);clearTimeout(bookRevealTimer);
  for(const animation of bookRevealAnimations)animation.cancel();bookRevealAnimations.length=0;
  $('scene').classList.remove('book-revealing');clearSeedFlowerMorph();resetWithBook();
- clearBookWindow();clearPageCurl();ignorePageClick=false;bookCover.prepend(originalSeed);bookTitle.classList.remove('flower-released');bookOpening=false;bookCover.disabled=false;introBook.classList.remove('book-open');requestAnimationFrame(alignCoverFlower);bookCover.focus({preventScroll:true});
+ clearBookWindow();clearPageCurl();ignorePageClick=false;bookCover.prepend(originalSeed);bookTitle.classList.remove('flower-released');bookOpening=false;fitBookBackground();bookCover.disabled=false;introBook.classList.remove('book-open');requestAnimationFrame(alignCoverFlower);bookCover.focus({preventScroll:true});
 };
 // Grow the title upward from its baseline, aligning its existing flower to the seed.
 function alignCoverFlower(){
