@@ -2658,6 +2658,21 @@ function loadCoverFrame(){
  if(match&&match[1]!==coverFrameSource){coverFrameSource=match[1];coverFrame.src=coverFrameSource}
 }
 requestAnimationFrame(loadCoverFrame);
+const curlGrain=document.createElementNS(NS,'pattern'),curlGrainImage=document.createElementNS(NS,'image');
+curlGrain.id='book-curl-grain';curlGrain.setAttribute('patternUnits','userSpaceOnUse');curlGrain.append(curlGrainImage);bookCurlDefs.append(curlGrain);
+// The reverse of the page carries the same paper grain as the printed pages.
+const curlGrainPath=document.createElementNS(NS,'path');
+curlGrainPath.setAttribute('fill','url(#book-curl-grain)');curlGrainPath.setAttribute('opacity','.82');curlGrainPath.style.mixBlendMode='multiply';
+// Match the grain image and tile size used on the right-hand page.
+function syncCurlGrain(){
+ const url=(getComputedStyle(bookPreviewWorld,'::after').backgroundImage.match(/url\(["']?(.*?)["']?\)$/)||[])[1];
+ if(url&&curlGrainImage.getAttribute('href')!==url)curlGrainImage.setAttribute('href',url);
+ const scale=new DOMMatrix(getComputedStyle(bookPreviewWorld).transform).a||1;
+ const tile=Math.max(40,500*scale).toFixed(2);
+ if(curlGrain.getAttribute('width')!==tile){
+  for(const node of [curlGrain,curlGrainImage]){node.setAttribute('width',tile);node.setAttribute('height',tile)}
+ }
+}
 const curlBands=Array.from({length:36},(_,i)=>{
  const band=document.createElementNS(NS,'path');
  band.id='book-curl-band-'+i;
@@ -2688,6 +2703,7 @@ const curlBands=Array.from({length:36},(_,i)=>{
  curlSurface.append(band,inkLayer);
  return {band,ink,inkLayer,gradient,stops};
 });
+curlSurface.append(curlGrainPath);
 function captureCoverInk({w,h},omitFlower=false){
  if(!w||!h||!inkContext)return;
  const scale=Math.min(2,window.devicePixelRatio||1);
@@ -2817,6 +2833,7 @@ function drawPageCurl({w,h},x,y){
  const shadowStrength=Math.min(.36,length/w*.96);
  curlCastShadow.setAttribute('opacity',String(shadowStrength*lift**1.5));
  curlShadowBlur.setAttribute('stdDeviation',String(6+8*(1-lift)));
+ const reverseStrips=[];
  for(let i=0;i<curlBands.length;i++){
   const low=extent*i/curlBands.length,high=extent*(i+1)/curlBands.length;
   const band=clipBookPage(clipBookPage(flap,p=>distance(p)-low,1),p=>distance(p)-high,-1);
@@ -2838,11 +2855,13 @@ function drawPageCurl({w,h},x,y){
   const tx=tangentPoint.x-q0.x,ty=tangentPoint.y-q0.y;
   const a=ax*nx-tx*ny,b=ay*nx-ty*ny,c=ax*ny+tx*nx,d=ay*ny+ty*nx;
   // A reversal of orientation means the reader is looking at the blank reverse.
-  if(a*d-b*c<=0){inkLayer.style.display='none';continue}
+  if(a*d-b*c<=0){inkLayer.style.display='none';reverseStrips.push(strip);continue}
   const e=q0.x-a*p0.x-c*p0.y,f=q0.y-b*p0.x-d*p0.y;
   ink.setAttribute('transform','matrix('+[a,b,c,d,e,f].join(' ')+')');
   ink.setAttribute('opacity','.95');
  }
+ // One shape for the whole reverse, so the grain has no seams between strips.
+ curlGrainPath.setAttribute('d',reverseStrips.join(''));syncCurlGrain();
  bookCurl.removeAttribute('hidden');
 }
 function clearPageCurl(){
