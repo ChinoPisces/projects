@@ -944,20 +944,27 @@ function updateOakTrunk(progress){
  oakGrowthProgress=oakTrunkHeight/82;
  updateYoungSprout(progress);
  if(!seed||oakTrunkHeight<.5){trunk.style.opacity=0;const grain=$('trunk-bark-detail');if(grain)grain.style.display='none';return}
+ // Draw the trunk over the roots, so they run out from beneath it (limbs still sit above).
+ const lastRoot=[...$('edges').querySelectorAll('.root-edge')].pop();
+ if(lastRoot&&(trunk.compareDocumentPosition(lastRoot)&Node.DOCUMENT_POSITION_FOLLOWING)){const grain=$('trunk-bark-detail');lastRoot.after(trunk);if(grain)trunk.after(grain)}
  const h=oakTrunkHeight,x=seed.x,y=seed.y;
  // A broad, continuous base with restrained short bends; the fork stays anchored.
  const left=[],right=[];
- for(let i=0;i<=48;i++){
-  const t=i/48,envelope=Math.sin(Math.PI*t)**2;
-  const center=x+2.2*oakMaturity*envelope*Math.sin(t*Math.PI*6);
-  const radius=oakMaturity*(34+26*Math.pow(1-t,1.25)+1.2*envelope*Math.sin(t*Math.PI*8+.6));
+ // The base flares into a root collar that runs down over the tops of the roots, so the trunk sits on them naturally.
+ const sink=22*oakMaturity,flareFrom=-sink/Math.max(h,1);
+ for(let i=0;i<=56;i++){
+  const t=flareFrom+(1-flareFrom)*i/56,tt=Math.max(0,t),envelope=Math.sin(Math.PI*tt)**2;
+  const center=x+2.2*oakMaturity*envelope*Math.sin(tt*Math.PI*6);
+  const collar=Math.max(0,1-tt/.3),below=Math.max(0,-t*h/Math.max(sink,1));
+  const radius=oakMaturity*(34+26*Math.pow(1-tt,1.25)+1.2*envelope*Math.sin(tt*Math.PI*8+.6)+22*collar*collar+8*Math.sqrt(below)*(1-below)-10*below*below);
   const py=y-h*t;
   left.push([center-radius,py]);right.push([center+radius,py]);
  }
  trunk.setAttribute('d','M'+left.map(p=>p.join(',')).join('L')+
   'Q'+x+','+(y-h-9)+' '+right[right.length-1].join(',')+
   'L'+right.reverse().map(p=>p.join(',')).join('L')+
-  'Q'+x+','+(y+4)+' '+left[0].join(',')+'Z');
+  // The bottom edge arches up between the two main roots instead of cutting straight across them.
+  'C'+(right[right.length-1][0]-sink*.2)+','+(y+sink*1.35)+' '+(left[0][0]+sink*.2)+','+(y+sink*1.35)+' '+left[0].join(',')+'Z');
  trunk.style.opacity=1;updateTrunkBark(x,y,h);
 }
 
