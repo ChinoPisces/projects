@@ -2586,16 +2586,23 @@ let seedHeldOnPage=false,heldRevealAnimations=null;
 function releaseSeedFromPage(){
  if(!seedHeldOnPage)return;seedHeldOnPage=false;
  if(heldRevealAnimations&&!reduced.matches){
-  placeAcornGlowOnPage();acornGlowCanvas.hidden=false;acornGlowVideo.currentTime=0;
+  placeAcornGlowOnPage();acornGlowCanvas.style.opacity='0';acornGlowCanvas.hidden=false;acornGlowVideo.currentTime=0;
   let done=false;
   const finish=()=>{if(done)return;done=true;clearTimeout(acornGlowTimer);cancelAnimationFrame(acornGlowFrame);drawAcornGlow();dropAcornAndZoom()};
   acornGlowVideo.onended=finish;acornGlowVideo.onerror=finish;
   const started=acornGlowVideo.play();
-  if(started)started.then(()=>{bookPreviewAcorn.style.visibility='hidden';acornGlowLoop()},finish);else{bookPreviewAcorn.style.visibility='hidden';acornGlowLoop()}
+  if(started)started.then(fadeInAcornGlow,finish);else fadeInAcornGlow();
   acornGlowTimer=setTimeout(finish,((acornGlowVideo.duration||3.6)+1.5)*1000);
   return;
  }
  dropAcornAndZoom();
+}
+// Cross-fade quickly from the printed acorn to the video.
+function fadeInAcornGlow(){
+ acornGlowLoop();const duration=280;
+ acornGlowCanvas.animate([{opacity:0},{opacity:1}],{duration,easing:'ease-out'});acornGlowCanvas.style.opacity='1';
+ const fade=bookPreviewAcorn.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-in',fill:'forwards'});
+ fade.onfinish=()=>{bookPreviewAcorn.style.visibility='hidden';fade.cancel()};
 }
 function dropAcornAndZoom(){
  const from=bookPreviewAcorn.getBoundingClientRect();
