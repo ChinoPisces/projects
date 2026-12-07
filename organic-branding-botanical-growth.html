@@ -2468,7 +2468,9 @@ function followBookBackground(page,camera,zoomDuration){
  const spread=bookRight.offsetLeft>=w*.5;
  if(spread){
   if(!bookSpreadPreview.isConnected)introBook.append(bookSpreadPreview);
-  Object.assign(bookSpreadPreview.style,{left:(bookRight.offsetLeft-w)+'px',top:bookRight.offsetTop+'px',width:w+'px',height:h+'px'});
+  // Register with the right page's inner box and run a few pixels past the spine to cover its fold line.
+  const overlap=bookRight.clientLeft+6;
+  Object.assign(bookSpreadPreview.style,{left:(bookRight.offsetLeft+bookRight.clientLeft-w)+'px',top:(bookRight.offsetTop+bookRight.clientTop)+'px',width:(w+overlap)+'px',height:h+'px'});
   bookSpreadPreview.hidden=false;
  }
  // Match the actual backdrop in screen coordinates as the camera arrives.
