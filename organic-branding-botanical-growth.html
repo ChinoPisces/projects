@@ -2585,6 +2585,7 @@ function placeAcornGlowOnPage(){
 }
 function glowRectFor(rect){const g=glowGeometry(rect.width,rect.height),cx=rect.left+rect.width/2+g.dx,cy=rect.top+rect.height/2+g.dy;return {left:cx-g.size/2,top:cy-g.size/2,width:g.size,height:g.size}}
 function clearAcornGlow(){
+ glowTracking=false;glowActive=false;
  cancelAnimationFrame(acornGlowFrame);clearTimeout(acornGlowTimer);acornGlowVideo.pause();
  if(acornGlowFlight){acornGlowFlight.cancel();acornGlowFlight=null}
  acornGlowCanvas.className='book-preview-glow';acornGlowCanvas.removeAttribute('style');acornGlowCanvas.hidden=true;
@@ -2593,15 +2594,29 @@ function clearAcornGlow(){
 bookPagePreview.append(acornGlowCanvas);
 let seedHeldOnPage=false,heldRevealAnimations=null;
 // The acorn glows on the open page, then falls to the ground as the camera moves in.
+let glowAnchor=null,glowTracking=false,glowLanding=null,glowActive=false;
+function trackGlowToPrint(){
+ if(!glowTracking)return;
+ const r=bookPreviewAcorn.getBoundingClientRect();glowAnchor={left:r.left,top:r.top,width:r.width,height:r.height};
+ const g=glowRectFor(glowAnchor);Object.assign(acornGlowCanvas.style,{left:g.left+'px',top:g.top+'px',width:g.width+'px',height:g.height+'px'});
+ requestAnimationFrame(trackGlowToPrint);
+}
 function releaseSeedFromPage(){
  if(!seedHeldOnPage)return;seedHeldOnPage=false;
- if(heldRevealAnimations&&!reduced.matches){
-  placeAcornGlowOnPage();acornGlowCanvas.style.opacity='0';acornGlowCanvas.hidden=false;acornGlowVideo.currentTime=0;
+ if(!reduced.matches&&acornGlowVideo.readyState>=1){
+  // The camera keeps moving: the acorn lifts off the page onto its own layer and glows there, then falls.
+  placeAcornGlowOnPage();
+  document.body.append(acornGlowCanvas);acornGlowCanvas.className='book-glow-flight';acornGlowCanvas.style.transform='none';
+  glowTracking=true;trackGlowToPrint();glowActive=true;
+  acornGlowCanvas.style.opacity='0';acornGlowCanvas.hidden=false;
   let done=false;
   const finish=()=>{if(done)return;done=true;clearTimeout(acornGlowTimer);cancelAnimationFrame(acornGlowFrame);drawAcornGlow();dropAcornAndZoom()};
   acornGlowVideo.onended=finish;acornGlowVideo.onerror=finish;
-  const started=acornGlowVideo.play();
-  if(started)started.then(fadeInAcornGlow,finish);else fadeInAcornGlow();
+  if(acornGlowVideo.paused){const p=acornGlowVideo.play();if(p)p.catch(finish)}
+  if(acornGlowVideo.readyState>=2)fadeInAcornGlow();
+  else acornGlowVideo.addEventListener('playing',()=>{if(!done)fadeInAcornGlow()},{once:true});
+  // Follow the page acorn only for the cross-fade, then hold still on screen while the camera moves in.
+
   acornGlowTimer=setTimeout(finish,((acornGlowVideo.duration||3.6)+1.5)*1000);
   return;
  }
@@ -2609,20 +2624,27 @@ function releaseSeedFromPage(){
 }
 // Cross-fade quickly from the printed acorn to the video.
 function fadeInAcornGlow(){
- acornGlowLoop();const duration=280;
+ cancelAnimationFrame(acornGlowFrame);acornGlowLoop();const duration=280;
  // Start on the drawing's exact outline, then relax into the video's own proportions: a morph, not a swap.
- acornGlowCanvas.animate([{opacity:0,transform:`translate(-50%,-50%) scaleX(${glowSqueeze})`,offset:0},{opacity:1,transform:`translate(-50%,-50%) scaleX(${glowSqueeze})`,offset:.35},{opacity:1,transform:'translate(-50%,-50%) scaleX(1)',offset:1}],{duration:duration*2.6,easing:'cubic-bezier(.4,0,.2,1)'});
+ acornGlowCanvas.animate([{opacity:0,transform:`scaleX(${glowSqueeze})`,offset:0},{opacity:1,transform:`scaleX(${glowSqueeze})`,offset:.35},{opacity:1,transform:'scaleX(1)',offset:1}],{duration:duration*2.6,easing:'cubic-bezier(.4,0,.2,1)'});
  acornGlowCanvas.style.opacity='1';
  const fade=bookPreviewAcorn.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-in',fill:'forwards'});
- fade.onfinish=()=>{bookPreviewAcorn.style.visibility='hidden';fade.cancel()};
+ fade.onfinish=()=>{bookPreviewAcorn.style.visibility='hidden';fade.cancel();glowTracking=false;settleGlowInView()};
+}
+// The camera carries the page acorn up and out of frame, so the glowing acorn drifts down to hover above the horizon.
+function settleGlowInView(){
+ if(!glowAnchor||acornGlowCanvas.hidden)return;
+ const base=parseFloat(bookPreviewAcorn.style.width)||glowAnchor.width;
+ const w=Math.min(glowAnchor.width,base*1.4),h=w*(glowAnchor.height/glowAnchor.width);
+ const target={left:innerWidth/2-w/2,top:innerHeight*.3-h/2,width:w,height:h};
+ const a=glowRectFor(glowAnchor),b=glowRectFor(target),box=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+ glowAnchor=target;Object.assign(acornGlowCanvas.style,box(b));
+ acornGlowCanvas.animate([box(a),box(b)],{duration:900,easing:'cubic-bezier(.3,0,.2,1)'});
 }
 function dropAcornAndZoom(){
- const from=bookPreviewAcorn.getBoundingClientRect();
- if(heldRevealAnimations){
-  const animations=heldRevealAnimations;heldRevealAnimations=null;
-  for(const animation of animations){animation.currentTime=0;animation.play()}
- }
+ glowTracking=false;
  const glowing=!acornGlowCanvas.hidden;
+ const from=glowing&&glowAnchor?glowAnchor:bookPreviewAcorn.getBoundingClientRect();
  bookPreviewAcorn.style.visibility='hidden';
  originalSeed.style.visibility=glowing?'hidden':'';
  if(!seedFlight)return;
@@ -2637,6 +2659,8 @@ function dropAcornAndZoom(){
   Object.assign(acornGlowCanvas.style,{transform:'none',...box(a)});
   const timing=seedFlight.effect.getTiming();
   acornGlowFlight=acornGlowCanvas.animate([box(a),box(b)],{duration:timing.duration,easing:timing.easing,fill:'forwards'});
+  // If the book has already handed off to the guide, plant the acorn as soon as it lands.
+  seedFlight.onfinish=()=>{glowActive=false;if(glowLanding){const land=glowLanding;glowLanding=null;land.call(seedFlight)}clearAcornGlow()};
  }
 }
 function seedClearOfCurl({w,h},x,y){
@@ -2666,6 +2690,8 @@ function revealTreeFromBook(holdSeed){
  seedLaunchRect=rect;plantAfterIntroExit();
  // While the cover is still turning, keep the acorn printed on the page beneath it; it lifts off once the page has passed.
  if(holdSeed&&seedFlight){seedFlight.pause();originalSeed.style.visibility='hidden';seedHeldOnPage=true}
+ // Get the glow video rolling now (it opens on the acorn at rest) so it's ready the moment the page clears the acorn.
+ if(holdSeed&&!reduced.matches){acornGlowVideo.currentTime=0;const p=acornGlowVideo.play();if(p)p.catch(()=>{})}
  bookTitle.classList.add('flower-released');
  // Hold the landed acorn on the transition layer until the book is gone.
  const land=seedFlight?.onfinish;
@@ -2700,8 +2726,6 @@ function revealTreeFromBook(holdSeed){
   const ambientFade=deskAmbient.animate([{opacity:1,offset:0},{opacity:1,offset:.18},{opacity:0,offset:.68},{opacity:0,offset:1}],{duration:zoom,fill:'both'});
   bookRevealAnimations.push(camera,captionFade,ambientFade,fade);
   for(const animation of bookRevealAnimations)animation.startTime=zoomClickTime;
-  // With the glow to play first, hold the camera until the acorn starts its fall.
-  if(holdSeed&&seedHeldOnPage&&acornGlowVideo.readyState>=1){for(const animation of bookRevealAnimations){animation.pause();animation.currentTime=0}heldRevealAnimations=[...bookRevealAnimations]}
   fade.onfinish=finishBookReveal;
   followBookBackground(page,camera,zoom);
  }else bookRevealTimer=setTimeout(finishBookReveal,0);
@@ -2709,8 +2733,8 @@ function revealTreeFromBook(holdSeed){
   bookIntro.style.opacity='0';
   bookIntro.classList.add('gone');
   clearBookWindow();scene.classList.remove('book-revealing');introExiting=false;
-  if(seedFlight&&land){seedFlight.finish();land.call(seedFlight)}
-  clearAcornGlow();
+  if(glowActive||seedHeldOnPage)glowLanding=land;
+  else{if(seedFlight&&land){seedFlight.finish();land.call(seedFlight)}clearAcornGlow()}
   for(const animation of bookRevealAnimations)animation.cancel();
   bookRevealAnimations.length=0;
  }
