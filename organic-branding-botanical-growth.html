@@ -440,6 +440,12 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 #intro.book-intro .intro-book.book-open .book-preview-acorn{opacity:0!important}
 .book-cover-sprouts{position:absolute;inset:13px;pointer-events:none;backface-visibility:hidden;transform:translateZ(1px);z-index:1}
 .book-cover-sprouts svg{display:block;width:100%;height:100%}
+/* "Plant the seed" darkens and draws its underline in on rollover, together with the sprouts. */
+#intro .book-cover .book-open-label{position:relative;border-bottom-color:transparent!important;transition:color 300ms ease}
+#intro .book-cover .book-open-label::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:50% 50%;transition:transform 380ms cubic-bezier(.3,.6,.3,1)}
+#intro .intro-book:hover .book-open-label,#intro .book-cover:focus-visible .book-open-label{color:#3b2a17}
+#intro .intro-book:hover .book-open-label::after,#intro .book-cover:focus-visible .book-open-label::after{transform:scaleX(1)}
+@media (hover:none){#intro .book-cover .book-open-label{border-bottom-color:#9b855666!important}}
 #intro.book-intro .book-page-preview > .world::before{inset:var(--backdrop-margin,0px)}
 #intro.book-intro .book-page-preview > .world{position:absolute;left:0;top:0;min-width:0!important;min-height:0!important;transform-origin:0 0}
 .book-preview-acorn{position:absolute;z-index:9;transform:translate(-50%,-50%);pointer-events:none}
