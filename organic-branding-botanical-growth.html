@@ -2653,7 +2653,15 @@ function shadeCandleUnderPages(){
  if(bookIntro.classList.contains('gone'))return;
  const host=deskAmbient.getBoundingClientRect(),images=[candleHoleMask],sizes=['100% 100%'],spots=['0 0'];
  const faces=[...introBook.querySelectorAll('.book-cover,.book-page-left,.book-page-right')].filter(el=>getComputedStyle(el).visibility!=='hidden');
- if(!bookCurl.hasAttribute('hidden'))faces.push(bookCurl.querySelector('.book-curl-surface'));
+ // Measure only the drawn paper strips: the curl layer also holds an oversized, clipped ground shape.
+ if(!bookCurl.hasAttribute('hidden')){
+  let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
+  for(const strip of bookCurl.querySelectorAll('.book-curl-surface path[id^="book-curl-band-"]')){
+   if(!strip.getAttribute('d'))continue;const q=strip.getBoundingClientRect();if(!q.width||!q.height)continue;
+   l=Math.min(l,q.left);t=Math.min(t,q.top);r=Math.max(r,q.right);b=Math.max(b,q.bottom);
+  }
+  if(l<r)faces.push({getBoundingClientRect:()=>({left:l,top:t,width:r-l,height:b-t})});
+ }
  for(const el of faces){
   const r=el.getBoundingClientRect();if(!r.width||!r.height)continue;
   images.push('linear-gradient(#000,#000)');sizes.push(`${r.width}px ${r.height}px`);spots.push(`${r.left-host.left}px ${r.top-host.top}px`);
