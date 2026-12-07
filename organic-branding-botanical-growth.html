@@ -955,6 +955,15 @@ function gnarledRootCurve(a,b,id){
 
 let oakResizing=false,oakGrowthProgress=0,oakTrunkHeight=0,oakTrunkFrom=0,oakMaturity=.10,oakMaturityFrom=.10,woodGrowthStage=0,youngSproutTransition=0,leafBudGrowth=new Map(),leafBudProgress=1;
 function treeMaturityTarget(){return [.08,.12,.30,.48,.73,1][woodGrowthStage]??.1;}
+function rootSpreadCentre(x,y,depth){
+ let lo=Infinity,hi=-Infinity;
+ for(const root of $('edges').querySelectorAll('.root-edge:not(.hidden)')){
+  const n=(root.getAttribute('d')||'').match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi);if(!n)continue;
+  for(let k=0;k+1<n.length;k+=2){const px=+n[k],py=+n[k+1];if(py>=y+3&&py<=y+depth){if(px<lo)lo=px;if(px>hi)hi=px}}
+ }
+ if(!(hi>lo))return 0;
+ return Math.max(-30,Math.min(30,(lo+hi)/2-x));
+}
 function updateOakTrunk(progress){
  oakMaturity=oakMaturityFrom+(treeMaturityTarget()-oakMaturityFrom)*progress;
  const trunk=$('trunk'),seed=previous.seed||positions.seed;
@@ -973,9 +982,12 @@ function updateOakTrunk(progress){
  // The base flares into a root collar that runs down over the tops of the roots, so the trunk sits on them naturally.
  // Size the collar to the trunk that has grown so far, so a young trunk never balloons.
  const sink=Math.min(9*oakMaturity,h*.18),flareFrom=-sink/Math.max(h,1);
+ // The roots don't spread evenly from the seed, so centre the trunk's base on where they actually meet the ground,
+ // easing back to the seed's axis partway up so the fork above stays where it is.
+ const baseShift=rootSpreadCentre(x,y,Math.max(10,22*oakMaturity));
  for(let i=0;i<=56;i++){
   const t=flareFrom+(1-flareFrom)*i/56,tt=Math.max(0,t),envelope=Math.sin(Math.PI*tt)**2;
-  const center=x+2.2*oakMaturity*envelope*Math.sin(tt*Math.PI*6);
+  const lean=Math.max(0,1-tt/.55),center=x+2.2*oakMaturity*envelope*Math.sin(tt*Math.PI*6)+baseShift*lean*lean*(3-2*lean);
   const collar=Math.max(0,1-tt/.24),below=Math.max(0,-t*h/Math.max(sink,1));
   const radius=oakMaturity*(34+26*Math.pow(1-tt,1.25)+1.2*envelope*Math.sin(tt*Math.PI*8+.6)+11*collar*collar*Math.min(1,h/60)+6*Math.sqrt(below)*(1-below)-6*below*below);
   const py=y-h*t;
