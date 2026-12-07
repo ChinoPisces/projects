@@ -954,7 +954,7 @@ function updateOakTrunk(progress){
  const left=[],right=[];
  // The base flares into a root collar that runs down over the tops of the roots, so the trunk sits on them naturally.
  // Size the collar to the trunk that has grown so far, so a young trunk never balloons.
- const sink=Math.min(16*oakMaturity,h*.28),flareFrom=-sink/Math.max(h,1);
+ const sink=Math.min(9*oakMaturity,h*.18),flareFrom=-sink/Math.max(h,1);
  for(let i=0;i<=56;i++){
   const t=flareFrom+(1-flareFrom)*i/56,tt=Math.max(0,t),envelope=Math.sin(Math.PI*tt)**2;
   const center=x+2.2*oakMaturity*envelope*Math.sin(tt*Math.PI*6);
@@ -963,29 +963,6 @@ function updateOakTrunk(progress){
   const py=y-h*t;
   left.push([center-radius,py]);right.push([center+radius,py]);
  }
- // Fade the base out over the roots instead of ending on a hard edge; the bark reads as one piece of wood.
- let fade=$('trunk-root-fade');
- if(!fade){
-  const defs=$('svg').querySelector('defs');
-  // Above the collar the trunk is solid. Below it, the trunk only shows where a root runs underneath, fading along it,
-  // so the base turns into the roots' tops instead of sitting on them as a separate shape.
-  defs.insertAdjacentHTML('beforeend','<linearGradient id="trunk-root-fade-tone" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="trunk-root-fade" maskUnits="userSpaceOnUse"><rect x="-20000" y="-20000" width="40000" height="20000" fill="#fff"/><g class="trunk-root-copies" fill="url(#trunk-root-fade-tone)"></g></mask>');
-  fade=$('trunk-root-fade');trunk.setAttribute('mask','url(#trunk-root-fade)');
- }
- {const top=y-sink*.5,bottom=y+sink*2.2+6*oakMaturity,tone=$('trunk-root-fade-tone');
-  fade.firstElementChild.setAttribute('height',String(top+20000));
-  tone.setAttribute('y1',String(top));tone.setAttribute('y2',String(bottom));
-  // Copies of the roots that shape the fade. A watcher refreshes them the moment any root changes,
-  // before the frame is painted, so they can never trail the real roots by a frame.
-  const copies=$('svg').querySelector('.trunk-root-copies');
-  if(!copies.dataset.watched){
-   copies.dataset.watched='1';
-   const sync=()=>{const live=[...$('edges').querySelectorAll('.root-edge')];
-    while(copies.childElementCount<live.length)copies.append(document.createElementNS(NS,'path'));
-    live.forEach((root,i)=>{const c=copies.children[i];c.setAttribute('d',root.classList.contains('hidden')?'':(root.getAttribute('d')||''))})};
-   new MutationObserver(sync).observe($('edges'),{subtree:true,attributes:true,attributeFilter:['d','class']});sync();
-  }
-  const grain=$('trunk-bark-detail');if(grain&&!grain.getAttribute('mask'))grain.setAttribute('mask','url(#trunk-root-fade)')}
  trunk.setAttribute('d','M'+left.map(p=>p.join(',')).join('L')+
   'Q'+x+','+(y-h-9)+' '+right[right.length-1].join(',')+
   'L'+right.reverse().map(p=>p.join(',')).join('L')+
