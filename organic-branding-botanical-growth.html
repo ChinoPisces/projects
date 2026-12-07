@@ -2919,30 +2919,41 @@ bookCover.addEventListener('blur',()=>{if(!introBook.classList.contains('book-op
 const sproutsStill=new Image();sproutsStill.src='organic-branding-assets/sprouts-grown.svg';
 // The candle sits under the book but outside the desk dimming. Any page that passes over it
 // takes the dimming back, so the candle never changes and the page never shows a bright disc.
-const candleHoleMask=`radial-gradient(ellipse calc(var(--candle-size) * .262) calc(var(--candle-size) * .292) at calc(var(--candle-left) + var(--candle-size) * .498) calc(var(--candle-top) + var(--candle-size) * .52),transparent 96%,#000 100%)`;
 let pageShadeFrame=0;
+// Tiny markers at each page's corners report where the corners really land on screen, tilt and all.
+function pageCorners(el){
+ let marks=el.querySelectorAll(':scope > .page-corner-mark');
+ if(marks.length!==4){
+  marks.forEach(m=>m.remove());
+  for(const [x,y] of [[0,0],[1,0],[1,1],[0,1]]){const m=document.createElement('i');m.className='page-corner-mark';m.setAttribute('aria-hidden','true');
+   Object.assign(m.style,{position:'absolute',left:x*100+'%',top:y*100+'%',width:'0',height:'0',pointerEvents:'none'});el.append(m)}
+  marks=el.querySelectorAll(':scope > .page-corner-mark');
+ }
+ return [...marks].map(m=>{const r=m.getBoundingClientRect();return [r.left,r.top]});
+}
 function shadeCandleUnderPages(){
  pageShadeFrame=0;
  if(bookIntro.classList.contains('gone'))return;
- const host=deskAmbient.getBoundingClientRect(),images=[candleHoleMask],sizes=['100% 100%'],spots=['0 0'];
- const faces=[...introBook.querySelectorAll('.book-cover,.book-page-left,.book-page-right')].filter(el=>getComputedStyle(el).visibility!=='hidden');
- // Measure only the drawn paper strips: the curl layer also holds an oversized, clipped ground shape.
+ const host=deskAmbient.getBoundingClientRect(),W=Math.max(1,host.width),H=Math.max(1,host.height),c=deskCandle.getBoundingClientRect();
+ const n=v=>v.toFixed(1);
+ // White dims, black stays bright: dim everything except the candle, then dim again wherever paper truly covers it.
+ let shapes='';
+ for(const el of introBook.querySelectorAll('.book-cover,.book-page-left,.book-page-right')){
+  if(getComputedStyle(el).visibility==='hidden'||!el.getBoundingClientRect().width)continue;
+  shapes+='<polygon fill="#fff" points="'+pageCorners(el).map(([x,y])=>n(x-host.left)+','+n(y-host.top)).join(' ')+'"/>';
+ }
  if(!bookCurl.hasAttribute('hidden')){
-  let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
   for(const strip of bookCurl.querySelectorAll('.book-curl-surface path[id^="book-curl-band-"]')){
-   if(!strip.getAttribute('d'))continue;const q=strip.getBoundingClientRect();if(!q.width||!q.height)continue;
-   l=Math.min(l,q.left);t=Math.min(t,q.top);r=Math.max(r,q.right);b=Math.max(b,q.bottom);
+   const d=strip.getAttribute('d'),m=d&&strip.getScreenCTM();if(!m)continue;
+   shapes+='<path fill="#fff" d="'+d+'" transform="matrix('+[m.a,m.b,m.c,m.d,m.e-host.left,m.f-host.top].map(v=>+v.toFixed(3)).join(' ')+')"/>';
   }
-  if(l<r)faces.push({getBoundingClientRect:()=>({left:l,top:t,width:r-l,height:b-t})});
  }
- for(const el of faces){
-  const r=el.getBoundingClientRect();if(!r.width||!r.height)continue;
-  images.push('linear-gradient(#000,#000)');sizes.push(`${r.width}px ${r.height}px`);spots.push(`${r.left-host.left}px ${r.top-host.top}px`);
- }
- const style=deskAmbient.style;
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+n(W)+'" height="'+n(H)+'" viewBox="0 0 '+n(W)+' '+n(H)+'"><defs><radialGradient id="h"><stop offset=".96" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient></defs><rect width="100%" height="100%" fill="#fff"/>'+
+  '<ellipse fill="url(#h)" cx="'+n(c.left-host.left+c.width*.498)+'" cy="'+n(c.top-host.top+c.width*.52)+'" rx="'+n(c.width*.262)+'" ry="'+n(c.width*.292)+'"/>'+shapes+'</svg>';
+ const image='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")',style=deskAmbient.style;
  for(const prefix of ['','-webkit-']){
-  style.setProperty(prefix+'mask-image',images.join(','));style.setProperty(prefix+'mask-size',sizes.join(','));
-  style.setProperty(prefix+'mask-position',spots.join(','));style.setProperty(prefix+'mask-repeat','no-repeat');
+  style.setProperty(prefix+'mask-image',image);style.setProperty(prefix+'mask-size','100% 100%');
+  style.setProperty(prefix+'mask-position','0 0');style.setProperty(prefix+'mask-repeat','no-repeat');style.setProperty(prefix+'mask-mode','luminance');
  }
  if(introBook.classList.contains('book-open')||introBook.classList.contains('has-page-curl'))pageShadeFrame=requestAnimationFrame(shadeCandleUnderPages);
 }
