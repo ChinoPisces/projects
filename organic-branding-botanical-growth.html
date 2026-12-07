@@ -2569,11 +2569,21 @@ function drawAcornGlow(){
  acornGlowContext.putImageData(colour,0,0);
 }
 function acornGlowLoop(){drawAcornGlow();if(!acornGlowVideo.paused&&!acornGlowVideo.ended)acornGlowFrame=requestAnimationFrame(acornGlowLoop)}
-function placeAcornGlowOnPage(){
- const h=(parseFloat(bookPreviewAcorn.style.height)||60)/ACORN_GLOW_BODY;
- Object.assign(acornGlowCanvas.style,{left:bookPreviewAcorn.style.left,top:bookPreviewAcorn.style.top,width:h+'px',height:h+'px'});
+// Measured outlines: the video's acorn in its first frame, and the painted acorn inside the drawing's box.
+const GLOW_BODY_H=272/384,GLOW_BODY_W=196/384,GLOW_BODY_DY=4/384;
+const PRINT_H=.9126,PRINT_W=.631,PRINT_DX=-.0047,PRINT_DY=-.0105;
+// Size and centre the video so its acorn sits exactly on the drawn one; squeeze = width to match the drawing's slimmer outline.
+function glowGeometry(boxW,boxH){
+ const size=PRINT_H*boxH/GLOW_BODY_H;
+ return {size,dx:PRINT_DX*boxW,dy:PRINT_DY*boxH-GLOW_BODY_DY*size,squeeze:(PRINT_W*boxW)/(GLOW_BODY_W*size)};
 }
-function glowRectFor(rect){const h=rect.height/ACORN_GLOW_BODY;return {left:rect.left+rect.width/2-h/2,top:rect.top+rect.height/2-h/2,width:h,height:h}}
+let glowSqueeze=1;
+function placeAcornGlowOnPage(){
+ const w=parseFloat(bookPreviewAcorn.style.width)||54,h=parseFloat(bookPreviewAcorn.style.height)||64,g=glowGeometry(w,h);
+ glowSqueeze=g.squeeze;
+ Object.assign(acornGlowCanvas.style,{left:(parseFloat(bookPreviewAcorn.style.left)+g.dx)+'px',top:(parseFloat(bookPreviewAcorn.style.top)+g.dy)+'px',width:g.size+'px',height:g.size+'px',transform:'translate(-50%,-50%)'});
+}
+function glowRectFor(rect){const g=glowGeometry(rect.width,rect.height),cx=rect.left+rect.width/2+g.dx,cy=rect.top+rect.height/2+g.dy;return {left:cx-g.size/2,top:cy-g.size/2,width:g.size,height:g.size}}
 function clearAcornGlow(){
  cancelAnimationFrame(acornGlowFrame);clearTimeout(acornGlowTimer);acornGlowVideo.pause();
  if(acornGlowFlight){acornGlowFlight.cancel();acornGlowFlight=null}
@@ -2600,7 +2610,9 @@ function releaseSeedFromPage(){
 // Cross-fade quickly from the printed acorn to the video.
 function fadeInAcornGlow(){
  acornGlowLoop();const duration=280;
- acornGlowCanvas.animate([{opacity:0},{opacity:1}],{duration,easing:'ease-out'});acornGlowCanvas.style.opacity='1';
+ // Start on the drawing's exact outline, then relax into the video's own proportions: a morph, not a swap.
+ acornGlowCanvas.animate([{opacity:0,transform:`translate(-50%,-50%) scaleX(${glowSqueeze})`,offset:0},{opacity:1,transform:`translate(-50%,-50%) scaleX(${glowSqueeze})`,offset:.35},{opacity:1,transform:'translate(-50%,-50%) scaleX(1)',offset:1}],{duration:duration*2.6,easing:'cubic-bezier(.4,0,.2,1)'});
+ acornGlowCanvas.style.opacity='1';
  const fade=bookPreviewAcorn.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-in',fill:'forwards'});
  fade.onfinish=()=>{bookPreviewAcorn.style.visibility='hidden';fade.cancel()};
 }
