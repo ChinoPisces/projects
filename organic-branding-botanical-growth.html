@@ -2450,6 +2450,7 @@ function marginBackdrop(view,image,width,height){
    // Split at the horizon (the tightest pair of stops) so the ground can rise in on its own.
    let cut=0;for(let i=1;i<stops.length-1;i++)if(stops[i+1][1]-stops[i][1]<stops[cut+1][1]-stops[cut][1])cut=i;
    const px=([color,at])=>color+' '+at.toFixed(1)+'px';
+   bookGroundStops=stops.slice(cut+1);
    images.push('linear-gradient(180deg,transparent '+stops[cut+1][1].toFixed(1)+'px,'+stops.slice(cut+1).map(px).join(',')+')');
    sizes.push('100% 100%');spots.push('0 var(--ground-drop,0px)');
    images.push('linear-gradient(180deg,'+stops.slice(0,cut+1).map(px).join(',')+')');
@@ -2472,13 +2473,17 @@ function riseBookGround(){
  if(groundRisen)return;groundRisen=true;cancelAnimationFrame(groundFrame);
  const views=[bookPreviewWorld,bookSpreadWorld],drop=parseFloat(bookPreviewWorld.style.getPropertyValue('--ground-drop'))||0;
  const set=v=>views.forEach(view=>view.style.setProperty('--ground-drop',v.toFixed(2)+'px'));
- if(reduced.matches||!drop){set(0);return}
+ if(reduced.matches||!drop){set(0);updateLeftPageGround();return}
  const from=performance.now(),duration=900;
- const step=now=>{const t=Math.min(1,(now-from)/duration),e=1-Math.pow(1-t,3);set(drop*(1-e));if(t<1)groundFrame=requestAnimationFrame(step)};
+ const step=now=>{const t=Math.min(1,(now-from)/duration),e=1-Math.pow(1-t,3);set(drop*(1-e));updateLeftPageGround();if(t<1)groundFrame=requestAnimationFrame(step)};
  groundFrame=requestAnimationFrame(step);
 }
-function sinkBookGround(){groundRisen=false;cancelAnimationFrame(groundFrame);measureBookBackground()}
-const placeBackdrop=(view,x,y,scale)=>{view.style.transform='translate('+(x-BACKDROP_MARGIN*scale)+'px,'+(y-BACKDROP_MARGIN*scale)+'px) scale('+scale+')'};
+function sinkBookGround(){groundRisen=false;cancelAnimationFrame(groundFrame);measureBookBackground();fitBookBackground()}
+let bookGroundStops=null,bookBackdropPlace=null;
+const placeBackdrop=(view,x,y,scale)=>{
+ view.style.transform='translate('+(x-BACKDROP_MARGIN*scale)+'px,'+(y-BACKDROP_MARGIN*scale)+'px) scale('+scale+')';
+ if(view===bookPreviewWorld){bookBackdropPlace={y,scale};updateLeftPageGround()}
+};
 function measureBookBackground(){
  const scene=$('scene'),world=$('world');
  const wasActive=scene.classList.contains('active');
@@ -2726,7 +2731,29 @@ const curlBands=Array.from({length:36},(_,i)=>{
  curlSurface.append(band,inkLayer);
  return {band,ink,inkLayer,gradient,stops};
 });
-curlSurface.append(curlGrainPath);
+// The ground continues across the turned page (the left page), beneath its grain.
+curlGrainPath.id='book-curl-reverse';
+const curlGroundClip=document.createElementNS(NS,'clipPath'),curlGroundShape=document.createElementNS(NS,'use');
+curlGroundClip.id='book-curl-ground-clip';curlGroundShape.setAttribute('href','#book-curl-reverse');curlGroundClip.append(curlGroundShape);bookCurlDefs.append(curlGroundClip);
+const curlGroundTone=document.createElementNS(NS,'linearGradient');curlGroundTone.id='book-curl-ground-tone';curlGroundTone.setAttribute('gradientUnits','userSpaceOnUse');
+curlGroundTone.setAttribute('x1','0');curlGroundTone.setAttribute('x2','0');bookCurlDefs.append(curlGroundTone);
+const curlGround=document.createElementNS(NS,'rect');
+curlGround.setAttribute('x','-6000');curlGround.setAttribute('width','12000');curlGround.setAttribute('height','12000');
+curlGround.setAttribute('fill','url(#book-curl-ground-tone)');curlGround.setAttribute('clip-path','url(#book-curl-ground-clip)');curlGround.setAttribute('y','99999');
+curlSurface.append(curlGround,curlGrainPath);
+var leftGroundReady=true;
+function updateLeftPageGround(){
+ if(!leftGroundReady||!bookGroundStops||!bookBackdropPlace)return;
+ const {y,scale}=bookBackdropPlace,drop=parseFloat(bookPreviewWorld.style.getPropertyValue('--ground-drop'))||0;
+ const base=y-BACKDROP_MARGIN*scale,first=bookGroundStops[0][1],span=Math.max(1,bookGroundStops[bookGroundStops.length-1][1]-first);
+ const top=base+(first+drop)*scale+bookRight.clientTop;
+ curlGround.setAttribute('y',top.toFixed(2));
+ curlGroundTone.setAttribute('y1',top.toFixed(2));curlGroundTone.setAttribute('y2',(top+span*scale).toFixed(2));
+ if(curlGroundTone.childElementCount!==bookGroundStops.length){
+  curlGroundTone.replaceChildren(...bookGroundStops.map(()=>document.createElementNS(NS,'stop')));
+ }
+ [...curlGroundTone.children].forEach((stop,i)=>{stop.setAttribute('offset',((bookGroundStops[i][1]-first)/span).toFixed(4));stop.setAttribute('stop-color',bookGroundStops[i][0])});
+}
 function captureCoverInk({w,h},omitFlower=false){
  if(!w||!h||!inkContext)return;
  const scale=Math.min(2,window.devicePixelRatio||1);
