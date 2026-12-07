@@ -807,6 +807,24 @@ function spacePanelsWithinClusters(){
  }
 }
 
+// Bark fissures as thin filled shapes whose width swells, thins and pinches along their length, like real bark,
+// instead of constant-width strokes.
+function barkRibbon(points,width,seed,broken){
+ const n=points.length;if(n<2)return '';
+ const left=[],right=[];
+ for(let i=0;i<n;i++){
+  const t=i/(n-1),a=points[Math.max(0,i-1)],b=points[Math.min(n-1,i+1)];
+  let dx=b[0]-a[0],dy=b[1]-a[1];const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;
+  const swell=.35+.95*Math.pow(.5+.5*Math.sin(t*7.1+seed),1.6)*(.7+.3*Math.sin(t*21.7+seed*1.9));
+  const taper=Math.pow(Math.min(1,t/.14,(1-t)/.14),.8);
+  // Broken fissures pinch closed in a few places rather than ending in hard dashes.
+  const gap=broken?Math.min(1,Math.max(0,(Math.sin(t*15.5+seed*2.3)+.72)/.45)):1;
+  const half=width*1.0*swell*taper*gap;
+  left.push((points[i][0]-dy*half).toFixed(2)+','+(points[i][1]+dx*half).toFixed(2));
+  right.push((points[i][0]+dy*half).toFixed(2)+','+(points[i][1]-dx*half).toFixed(2));
+ }
+ return 'M'+left.join('L')+'L'+right.reverse().join('L')+'Z';
+}
 function updateTrunkBark(x,y,height){
  let grain=$('trunk-bark-detail');
  if(!grain){
@@ -820,17 +838,17 @@ function updateTrunkBark(x,y,height){
  const signature=`${x},${y},${height}`;if(grain.dataset.geometry===signature)return;grain.dataset.geometry=signature;
  Array.from(grain.children).forEach((path,i)=>{
   const points=[],start=(i%4)*.026,end=1.02-(i%3)*.012;
-  for(let j=0;j<=20;j++){
-   const t=start+(end-start)*j/20,center=x+Math.sin(t*7)*2.2;
+  for(let j=0;j<=32;j++){
+   const t=start+(end-start)*j/32,center=x+Math.sin(t*7)*2.2;
    const lateral=(i-6)*4.7*(1-.10*t)+Math.sin(t*12+i*1.7)*1.3+Math.sin(t*23+i*.4)*.45;
    const knotX=x+6,knotY=y-height*.56,py=y-height*t;
    const skirt=Math.exp(-Math.pow((py-knotY)/Math.max(5,height*.13),2));
    const px=center+lateral+Math.sign(lateral-6)*skirt*2.4;
-   points.push(`${px},${py}`);
+   points.push([px,py]);
   }
-  path.setAttribute('d','M'+points.join('L'));
+  if(!path.dataset.ribbon){path.dataset.ribbon=path.getAttribute('stroke-width');path.setAttribute('fill',path.getAttribute('stroke'));path.setAttribute('stroke','none');path.removeAttribute('stroke-dasharray')}
+  path.setAttribute('d',barkRibbon(points,+path.dataset.ribbon,i*1.7+.3,i%3!==0));
   // Uneven broken fissures keep the surface from reading as parallel stripes.
-  if(i%3)path.setAttribute('stroke-dasharray',`${9+i*2} ${3+i%4} ${5+i%5} ${2+i%3}`);
  });
 }
 
@@ -1606,16 +1624,16 @@ function updateLimbBark(force=false){
   [...entry.group.children].forEach((line,i,all)=>{
    const majorFork=main.includes(id)||roots.includes(id);
    const pts=[],start=id==='visuals'?0:(majorFork?.075:.045)+(i%3)*.018+(hash%7)*.003,end=.95-(i%4)*.025,side=(i/(all.length-1||1)-.5)*1.65;
-   for(let j=0;j<=22;j++){
-    const t=start+(end-start)*j/22,p=root?gnarledRootPoint(a,b,id,t,g):gnarledBranchPoint(a,b,id,t,g),m=Math.hypot(p.vx,p.vy)||1;
+   for(let j=0;j<=30;j++){
+    const t=start+(end-start)*j/30,p=root?gnarledRootPoint(a,b,id,t,g):gnarledBranchPoint(a,b,id,t,g),m=Math.hypot(p.vx,p.vy)||1;
     const radius=p.tip+(p.base-p.tip)*Math.pow(1-t,root?1.1:1.5);
     const knot=Math.exp(-Math.pow((t-(.28+(hash%17)*.02))/.08,2));
     const off=radius*(side+Math.sin(t*19+i+phase)*.055+Math.sign(side||1)*knot*.15);
-    pts.push((p.x-p.vy/m*off).toFixed(2)+','+(p.y+p.vx/m*off).toFixed(2));
+    pts.push([p.x-p.vy/m*off,p.y+p.vx/m*off]);
    }
-   line.setAttribute('d','M'+pts.join('L'));
-   line.setAttribute('stroke-opacity',majorFork?(i%3===0?'.15':'.23'):(i%3===0?'.24':'.30'));
-   if(main.includes(id)){line.removeAttribute('stroke-dasharray');line.setAttribute('stroke-opacity',i%3===0?'.16':'.23');}else line.setAttribute('stroke-dasharray',(8+(hash+i)%17)+' '+(3+i%4)+' '+(4+i%7)+' '+(2+i%3));
+   if(!line.dataset.ribbon){line.dataset.ribbon=line.getAttribute('stroke-width');line.setAttribute('fill',line.getAttribute('stroke'));line.setAttribute('stroke','none');line.removeAttribute('stroke-dasharray')}
+   line.setAttribute('d',barkRibbon(pts,+line.dataset.ribbon,(hash%53)*.37+i*1.3,!main.includes(id)));
+   line.setAttribute('fill-opacity',main.includes(id)?(i%3===0?'.16':'.23'):majorFork?(i%3===0?'.15':'.23'):(i%3===0?'.24':'.30'));
   });
  }
 }
