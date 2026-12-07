@@ -2510,7 +2510,7 @@ function revealTreeFromBook(){
  // Hold the landed acorn on the transition layer until the book is gone.
  const land=seedFlight?.onfinish;
  if(seedFlight)seedFlight.onfinish=null;
- const zoom=reduced.matches?0:1500;
+ const zoom=reduced.matches?0:1800;
  introBook.classList.add('book-open');
  const scene=$('scene'),full=scene.getBoundingClientRect();
  if(!reduced.matches){
@@ -2521,7 +2521,8 @@ function revealTreeFromBook(){
   const targetX=full.left+full.width/2-layoutLeft-focusX*scale;
   const targetY=full.top+full.height/2-layoutTop-(pageY+page.height/2)*scale;
   const target=`matrix(${scale},0,0,${scale},${targetX},${targetY})`;
-  const easing='cubic-bezier(.65,0,1,.4)';
+  // Ease in gently, glide, then land softly instead of accelerating into the page.
+  const easing='cubic-bezier(.45,0,.2,1)';
   // Centre the spread early in the move, then keep growing around that point so the zoom heads straight in.
   const startScale=matrix.a||1,focusY=pageY+page.height/2;
   const startX=layoutLeft+matrix.m41+focusX*startScale,startY=layoutTop+matrix.m42+focusY*startScale;
