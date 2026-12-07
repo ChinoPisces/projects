@@ -2523,8 +2523,8 @@ function followBookBackground(page,camera,zoomDuration){
  const w=bookRight.clientWidth,h=bookRight.clientHeight;
  if(!width||!height||!w||!h)return;
  const world=$('world');
- const initialScale=Math.max(w/width,h/height);
  const spread=bookRight.offsetLeft>=w*.5;
+ const initialScale=Math.max((spread?2*w:w)/width,h/height);
  if(spread){
   if(!bookSpreadPreview.isConnected)introBook.append(bookSpreadPreview);
   // Register with the right page's inner box and run a few pixels past the spine to cover its fold line.
@@ -2542,9 +2542,9 @@ function followBookBackground(page,camera,zoomDuration){
   const t=travel*travel*(3-2*travel);
   const scale=(initialScale+(live.width/width-initialScale)*t)/zoom;
   const worldCenterX=live.left+live.width/2,worldCenterY=live.top+live.height/2;
-  const pageCenterX=current.left+(bookRight.clientLeft+w/2)*zoom;
   const pageCenterY=current.top+(bookRight.clientTop+h/2)*zoom;
-  const x=(w-width*scale)/2+(worldCenterX-pageCenterX)*t/zoom;
+  // Hold the backdrop's centre on the guide's own centre for the whole move: it only grows, it never slides.
+  const x=(worldCenterX-(current.left+bookRight.clientLeft*zoom))/zoom-width*scale/2;
   const y=(h-height*scale)/2+(worldCenterY-pageCenterY)*t/zoom;
   placeBackdrop(bookPreviewWorld,x,y,scale);
   if(spread){placeBackdrop(bookSpreadWorld,x+w,y,scale);const settle=Math.max(0,Math.min(1,(Number(camera.currentTime)-zoomDuration*.47)/(zoomDuration*.2)));bookSpreadPreview.style.opacity=settle*settle*(3-2*settle);}
