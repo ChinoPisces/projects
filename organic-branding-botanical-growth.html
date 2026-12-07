@@ -432,6 +432,8 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 }
 #intro.book-intro{perspective:1800px;overflow:hidden;padding:20px;isolation:isolate;background:transparent}
 #intro.book-intro .book-page-preview{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;isolation:isolate}
+#intro.book-intro .book-spread-preview{inset:auto;z-index:9;opacity:0}
+#intro.book-intro .book-spread-preview[hidden]{display:none}
 #intro.book-intro .book-page-preview > .world{position:absolute;left:0;top:0;min-width:0!important;min-height:0!important;transform-origin:0 0}
 .book-preview-acorn{position:absolute;z-index:9;transform:translate(-50%,-50%);pointer-events:none}
 .book-preview-note{position:absolute;z-index:9;width:min(300px,73%);margin:0;transform:translateX(-50%);text-align:center;text-wrap:balance;color:#514437;font:14px/1.5 'Playfair Display',Georgia,serif;pointer-events:none}
@@ -2395,6 +2397,11 @@ bookPagePreview.className='book-page-preview';
 bookPreviewWorld.className='world';
 bookPagePreview.setAttribute('aria-hidden','true');
 bookPagePreview.append(bookPreviewWorld);bookRight.append(bookPagePreview);
+// A matching window over the turned page, so the backdrop spans the whole spread as the camera pushes into the spine.
+const bookSpreadPreview=document.createElement('div'),bookSpreadWorld=document.createElement('div');
+bookSpreadPreview.className='book-page-preview book-spread-preview';bookSpreadWorld.className='world';
+bookSpreadPreview.setAttribute('aria-hidden','true');bookSpreadPreview.hidden=true;
+bookSpreadPreview.append(bookSpreadWorld);
 const bookPreviewAcorn=originalSeed.querySelector('svg').cloneNode(true);
 bookPreviewAcorn.classList.add('book-preview-acorn');
 // Keep the duplicate artwork's paint servers local to the book page.
@@ -2438,8 +2445,7 @@ function measureBookBackground(){
  const worldRect=world.getBoundingClientRect();
  const background=getComputedStyle(world).background;
  if(!wasActive)scene.classList.remove('active');
- bookPreviewWorld.style.setProperty('background',background,'important');
- Object.assign(bookPreviewWorld.style,{width:width+'px',height:height+'px'});
+ for(const view of [bookPreviewWorld,bookSpreadWorld]){view.style.setProperty('background',background,'important');Object.assign(view.style,{width:width+'px',height:height+'px'});}
  return {width,height,worldRect};
 }
 function fitBookBackground(){
@@ -2459,6 +2465,12 @@ function followBookBackground(page,camera,zoomDuration){
  if(!width||!height||!w||!h)return;
  const world=$('world');
  const initialScale=Math.max(w/width,h/height);
+ const spread=bookRight.offsetLeft>=w*.5;
+ if(spread){
+  if(!bookSpreadPreview.isConnected)introBook.append(bookSpreadPreview);
+  Object.assign(bookSpreadPreview.style,{left:(bookRight.offsetLeft-w)+'px',top:bookRight.offsetTop+'px',width:w+'px',height:h+'px'});
+  bookSpreadPreview.hidden=false;
+ }
  // Match the actual backdrop in screen coordinates as the camera arrives.
  // Until then the print fills and follows the page under the moving cover.
  function frame(){
@@ -2474,6 +2486,7 @@ function followBookBackground(page,camera,zoomDuration){
   const x=(w-width*scale)/2+(worldCenterX-pageCenterX)*t/zoom;
   const y=(h-height*scale)/2+(worldCenterY-pageCenterY)*t/zoom;
   bookPreviewWorld.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+  if(spread){bookSpreadWorld.style.transform='translate('+(x+w)+'px,'+y+'px) scale('+scale+')';const settle=Math.max(0,Math.min(1,(Number(camera.currentTime)-zoomDuration*.47)/(zoomDuration*.2)));bookSpreadPreview.style.opacity=settle*settle*(3-2*settle);}
   bookWindowFrame=requestAnimationFrame(frame);
  }
  frame();
@@ -2503,11 +2516,24 @@ function revealTreeFromBook(){
  if(!reduced.matches){
   scene.classList.add('book-revealing');introBook.style.transformOrigin='0 0';
   const scale=Math.max(full.width/page.width,full.height/page.height);
-  const targetX=full.left+full.width/2-layoutLeft-(pageX+page.width/2)*scale;
+  // Push straight into the middle of the open spread (the spine); a single-page book keeps its own centre.
+  const focusX=pageX>=page.width*.5?pageX:pageX+page.width/2;
+  const targetX=full.left+full.width/2-layoutLeft-focusX*scale;
   const targetY=full.top+full.height/2-layoutTop-(pageY+page.height/2)*scale;
   const target=`matrix(${scale},0,0,${scale},${targetX},${targetY})`;
   const easing='cubic-bezier(.65,0,1,.4)';
-  const camera=introBook.animate([{transform:initial},{transform:target}],{duration:zoom,easing,fill:'both'});
+  // Centre the spread early in the move, then keep growing around that point so the zoom heads straight in.
+  const startScale=matrix.a||1,focusY=pageY+page.height/2;
+  const startX=layoutLeft+matrix.m41+focusX*startScale,startY=layoutTop+matrix.m42+focusY*startScale;
+  const endX=full.left+full.width/2,endY=full.top+full.height/2;
+  const cameraFrames=[];
+  for(let i=0;i<=24;i++){
+   const p=i/24,s=startScale*Math.pow(scale/startScale,p),q=Math.min(1,p/.3),w=q*q*(3-2*q);
+   const fx=startX+(endX-startX)*w,fy=startY+(endY-startY)*w;
+   cameraFrames.push({offset:p,transform:`matrix(${s},0,0,${s},${fx-layoutLeft-focusX*s},${fy-layoutTop-focusY*s})`});
+  }
+  cameraFrames[0].transform=initial;cameraFrames[24].transform=target;
+  const camera=introBook.animate(cameraFrames,{duration:zoom,easing,fill:'both'});
   const captionFade=bookPreviewNote.animate([{opacity:1},{opacity:0}],{duration:320,easing:'ease-out',fill:'both'});
   const fade=bookIntro.animate([{opacity:1,offset:0},{opacity:1,offset:.72,easing:'ease-in-out'},{opacity:0,offset:1}],{duration:zoom,fill:'both'});
   const ambientFade=deskAmbient.animate([{opacity:1,offset:0},{opacity:1,offset:.18},{opacity:0,offset:.68},{opacity:0,offset:1}],{duration:zoom,fill:'both'});
