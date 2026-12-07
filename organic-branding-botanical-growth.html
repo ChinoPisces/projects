@@ -825,30 +825,76 @@ function barkRibbon(points,width,seed,broken){
  }
  return 'M'+left.join('L')+'L'+right.reverse().join('L')+'Z';
 }
+// Oak bark: the trunk is shaded as a rounded column, then carved with braided furrows that crowd together
+// toward its sides, raised ridge tops catching the candlelight from the left, and short cracks that break
+// the ridges into plates. Everything follows the trunk's real centre line and width.
+const barkRand=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+function trunkAxis(x,y,height,t){
+ const tt=Math.max(0,t),envelope=Math.sin(Math.PI*tt)**2,lean=Math.max(0,1-tt/.55);
+ const centre=x+2.2*oakMaturity*envelope*Math.sin(tt*Math.PI*6)+oakBaseShift*lean*lean*(3-2*lean);
+ const collar=Math.max(0,1-tt/.24);
+ const radius=oakMaturity*(34+26*Math.pow(1-tt,1.25)+1.2*envelope*Math.sin(tt*Math.PI*8+.6)+11*collar*collar*Math.min(1,height/60));
+ return {centre,radius,y:y-height*t};
+}
+const BARK_FURROWS=22,BARK_CRACKS=46,BARK_SHADES=7;
 function updateTrunkBark(x,y,height){
  let grain=$('trunk-bark-detail');
- if(!grain){
-  const defs=$('svg').querySelector('defs'),clip=document.createElementNS(NS,'clipPath');clip.id='trunk-bark-clip';clip.setAttribute('clipPathUnits','userSpaceOnUse');
-  const mask=document.createElementNS(NS,'use');mask.setAttribute('href','#trunk');clip.append(mask);defs.append(clip);
-  grain=document.createElementNS(NS,'g');grain.id='trunk-bark-detail';grain.setAttribute('clip-path','url(#trunk-bark-clip)');grain.setAttribute('pointer-events','none');$('trunk').after(grain);
-  for(let i=0;i<13;i++){const path=document.createElementNS(NS,'path');path.setAttribute('fill','none');path.setAttribute('stroke',i%3===0?'#c4aa7d':'#30291f');path.setAttribute('stroke-width',i%3===0?'.7':String(.7+i%3*.35));path.setAttribute('opacity',i%3===0?'.27':'.31');path.setAttribute('stroke-linecap','round');grain.append(path)}
+ if(!grain||grain.dataset.v!=='2'){
+  if(grain)grain.remove();
+  const defs=$('svg').querySelector('defs');
+  if(!$('trunk-bark-clip')){const clip=document.createElementNS(NS,'clipPath');clip.id='trunk-bark-clip';clip.setAttribute('clipPathUnits','userSpaceOnUse');
+   const mask=document.createElementNS(NS,'use');mask.setAttribute('href','#trunk');clip.append(mask);defs.append(clip);}
+  grain=document.createElementNS(NS,'g');grain.id='trunk-bark-detail';grain.dataset.v='2';grain.setAttribute('clip-path','url(#trunk-bark-clip)');grain.setAttribute('pointer-events','none');$('trunk').after(grain);
+  const add=(cls,fill,op,n)=>{for(let i=0;i<n;i++){const p=document.createElementNS(NS,'path');p.setAttribute('class',cls);p.setAttribute('fill',fill);p.setAttribute('fill-opacity',op);grain.append(p)}};
+  add('bark-shade','#1c150e','.11',BARK_SHADES);        // stacked soft shadow toward the right side
+  add('bark-light','#d9bf92','.05',4);                   // broad sheen left of centre
+  add('bark-furrow','#21190f','.62',BARK_FURROWS);
+  add('bark-ridge','#d6bc8e','.20',BARK_FURROWS-1);
+  add('bark-crack','#21190f','.55',BARK_CRACKS);
  }
  grain.style.display=height>.5?'':'none';
- grain.style.opacity=String(Math.max(0,(oakMaturity-.25)/.75));
- const signature=`${x},${y},${height}`;if(grain.dataset.geometry===signature)return;grain.dataset.geometry=signature;
- Array.from(grain.children).forEach((path,i)=>{
-  const points=[],start=(i%4)*.026,end=1.02-(i%3)*.012;
-  for(let j=0;j<=32;j++){
-   const t=start+(end-start)*j/32,center=x+Math.sin(t*7)*2.2;
-   const lateral=(i-6)*4.7*(1-.10*t)+Math.sin(t*12+i*1.7)*1.3+Math.sin(t*23+i*.4)*.45;
-   const knotX=x+6,knotY=y-height*.56,py=y-height*t;
-   const skirt=Math.exp(-Math.pow((py-knotY)/Math.max(5,height*.13),2));
-   const px=center+lateral+Math.sign(lateral-6)*skirt*2.4;
-   points.push([px,py]);
-  }
-  if(!path.dataset.ribbon){path.dataset.ribbon=path.getAttribute('stroke-width');path.setAttribute('fill',path.getAttribute('stroke'));path.setAttribute('stroke','none');path.removeAttribute('stroke-dasharray')}
-  path.setAttribute('d',barkRibbon(points,+path.dataset.ribbon,i*1.7+.3,i%3!==0));
-  // Uneven broken fissures keep the surface from reading as parallel stripes.
+ grain.style.opacity=String(Math.max(0,Math.min(1,(oakMaturity-.2)/.6)));
+ const signature=[x,y,height,oakMaturity,oakBaseShift].map(v=>(+v).toFixed(2)).join(',');if(grain.dataset.geometry===signature)return;grain.dataset.geometry=signature;
+ const T0=-.2,T1=1.06,STEPS=34,axis=[];
+ for(let j=0;j<=STEPS;j++)axis.push(trunkAxis(x,y,height,T0+(T1-T0)*j/STEPS));
+ const at=(j,u)=>[axis[j].centre+u*axis[j].radius,axis[j].y];
+ // Shading narrows to nothing toward the fork, so it fades into the limbs rather than ending on a line.
+ const fadeAt=j=>{const t=T0+(T1-T0)*j/STEPS,k=Math.max(0,Math.min(1,(1.04-t)/.3));return k*k*(3-2*k)};
+ const band=(u0,u1)=>{const outer=Math.abs(u0)>Math.abs(u1)?u0:u1,inner=outer===u0?u1:u0,L=[],R=[];
+  axis.forEach((a,j)=>{const ui=outer+(inner-outer)*fadeAt(j);L.push(at(j,outer).map(v=>v.toFixed(2)).join(','));R.push(at(j,ui).map(v=>v.toFixed(2)).join(','))});
+  return 'M'+L.join('L')+'L'+R.reverse().join('L')+'Z'};
+ const scale=Math.max(.5,oakMaturity);
+ grain.querySelectorAll('.bark-shade').forEach((p,i)=>p.setAttribute('d',band(.25+i*.11,1.2)));
+ grain.querySelectorAll('.bark-shade')[BARK_SHADES-1].setAttribute('d',band(-1.2,-.82));
+ grain.querySelectorAll('.bark-light').forEach((p,i)=>p.setAttribute('d',band(-.62+i*.06,-.12-i*.06)));
+ // Furrow angles spread evenly round the column; sin() crowds them toward the edges like a real cylinder.
+ const lanes=[];
+ for(let i=0;i<BARK_FURROWS;i++){
+  const theta=-1.42+2.84*(i+.5)/BARK_FURROWS,phase=barkRand(i)*6.28,freq=5+barkRand(i+40)*5;
+  const lane=axis.map((a,j)=>{const t=j/STEPS;
+   // Neighbouring furrows drift toward and away from each other, giving oak's braided, interlaced ridges.
+   const th=theta+.075*Math.sin(t*freq+phase)+.03*Math.sin(t*17+phase*2.1);return Math.sin(Math.max(-1.5,Math.min(1.5,th)))});
+  lanes.push({lane,theta});
+ }
+ const furrows=grain.querySelectorAll('.bark-furrow');
+ lanes.forEach(({lane,theta},i)=>{
+  const j0=Math.floor(barkRand(i+160)*4),j1=STEPS-Math.floor(1+barkRand(i+170)*7);
+  const pts=lane.map((u,j)=>at(j,u)).slice(j0,j1+1),w=scale*(1.15+1.1*barkRand(i+80))*(.45+.55*Math.cos(theta));
+  furrows[i].setAttribute('d',barkRibbon(pts,w,i*2.3+.7,barkRand(i+120)<.35));
+ });
+ const ridges=grain.querySelectorAll('.bark-ridge');
+ for(let i=0;i<BARK_FURROWS-1;i++){
+  const th=(lanes[i].theta+lanes[i+1].theta)/2,lit=Math.max(0,Math.min(1,(.55-th)/.9));
+  const pts=lanes[i].lane.map((u,j)=>at(j,u*.62+lanes[i+1].lane[j]*.38)).slice(Math.floor(barkRand(i+180)*5),STEPS-Math.floor(2+barkRand(i+190)*7));
+  ridges[i].setAttribute('d',barkRibbon(pts,scale*.75*(.5+.5*Math.cos(th)),i*3.1+2,true));
+  ridges[i].setAttribute('fill-opacity',(.26*lit).toFixed(3));
+ }
+ // Short cracks across the ridges break them into plates.
+ grain.querySelectorAll('.bark-crack').forEach((p,k)=>{
+  const i=Math.floor(barkRand(k+200)*(BARK_FURROWS-1)),j=1+Math.floor(barkRand(k+300)*(STEPS-9));
+  const a=at(j,lanes[i].lane[j]),b=at(Math.min(STEPS,j+(barkRand(k+400)<.5?1:0)),lanes[i+1].lane[Math.min(STEPS,j+1)]);
+  const m=[(a[0]+b[0])/2,(a[1]+b[1])/2+(barkRand(k+500)-.5)*1.6];
+  p.setAttribute('d',barkRibbon([a,m,b],scale*(.55+.5*barkRand(k+600))*(.5+.5*Math.cos(lanes[i].theta)),k*1.9,false));
  });
 }
 
