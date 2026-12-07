@@ -969,15 +969,22 @@ function updateOakTrunk(progress){
   const defs=$('svg').querySelector('defs');
   // Above the collar the trunk is solid. Below it, the trunk only shows where a root runs underneath, fading along it,
   // so the base turns into the roots' tops instead of sitting on them as a separate shape.
-  defs.insertAdjacentHTML('beforeend','<linearGradient id="trunk-root-fade-tone" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="trunk-root-paths" maskUnits="userSpaceOnUse"><g class="trunk-root-copies" fill="#fff"></g></mask><mask id="trunk-root-fade" maskUnits="userSpaceOnUse"><rect x="-20000" y="-20000" width="40000" height="20000" fill="#fff"/><rect class="trunk-fade-band" x="-20000" width="40000" fill="url(#trunk-root-fade-tone)" mask="url(#trunk-root-paths)"/></mask>');
+  defs.insertAdjacentHTML('beforeend','<linearGradient id="trunk-root-fade-tone" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="trunk-root-fade" maskUnits="userSpaceOnUse"><rect x="-20000" y="-20000" width="40000" height="20000" fill="#fff"/><g class="trunk-root-copies" fill="url(#trunk-root-fade-tone)"></g></mask>');
   fade=$('trunk-root-fade');trunk.setAttribute('mask','url(#trunk-root-fade)');
  }
- {const top=y-sink*.5,bottom=y+sink*2.2+6*oakMaturity,tone=$('trunk-root-fade-tone'),band=fade.querySelector('.trunk-fade-band');
-  fade.firstElementChild.setAttribute('height',String(top+20000));band.setAttribute('y',String(top));band.setAttribute('height',String(bottom-top));
+ {const top=y-sink*.5,bottom=y+sink*2.2+6*oakMaturity,tone=$('trunk-root-fade-tone');
+  fade.firstElementChild.setAttribute('height',String(top+20000));
   tone.setAttribute('y1',String(top));tone.setAttribute('y2',String(bottom));
-  const copies=$('svg').querySelector('.trunk-root-copies'),live=[...$('edges').querySelectorAll('.root-edge:not(.hidden)')];
-  while(copies.childElementCount<live.length)copies.append(document.createElementNS(NS,'path'));
-  [...copies.children].forEach((c,i)=>c.setAttribute('d',live[i]?live[i].getAttribute('d')||'':''));
+  // Copies of the roots that shape the fade. A watcher refreshes them the moment any root changes,
+  // before the frame is painted, so they can never trail the real roots by a frame.
+  const copies=$('svg').querySelector('.trunk-root-copies');
+  if(!copies.dataset.watched){
+   copies.dataset.watched='1';
+   const sync=()=>{const live=[...$('edges').querySelectorAll('.root-edge')];
+    while(copies.childElementCount<live.length)copies.append(document.createElementNS(NS,'path'));
+    live.forEach((root,i)=>{const c=copies.children[i];c.setAttribute('d',root.classList.contains('hidden')?'':(root.getAttribute('d')||''))})};
+   new MutationObserver(sync).observe($('edges'),{subtree:true,attributes:true,attributeFilter:['d','class']});sync();
+  }
   const grain=$('trunk-bark-detail');if(grain&&!grain.getAttribute('mask'))grain.setAttribute('mask','url(#trunk-root-fade)')}
  trunk.setAttribute('d','M'+left.map(p=>p.join(',')).join('L')+
   'Q'+x+','+(y-h-9)+' '+right[right.length-1].join(',')+
