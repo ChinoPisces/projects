@@ -468,9 +468,8 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 #intro.book-intro .book-page-preview > .world{position:absolute;left:0;top:0;min-width:0!important;min-height:0!important;transform-origin:0 0}
 .book-preview-acorn{position:absolute;z-index:9;transform:translate(-50%,-50%);pointer-events:none}
 .book-preview-note{position:absolute;left:50%;z-index:9;width:min(300px,73%);margin:0;transform:translateX(-50%);text-align:center;text-wrap:balance;color:#514437;font:14px/1.5 'Playfair Display',Georgia,serif;pointer-events:none}
+.book-preview-note{display:flex;flex-direction:column;gap:1.6em}
 .book-preview-note > p{margin:0}
-.book-preview-note > .book-purpose-note{margin-top:clamp(25px,4svh,36px)}
-.book-preview-note > .book-autoplay-note{margin-top:.9em}
 /* Tight contact at the page edges, with softer shadow away from the desk. */
 #intro.book-intro .book-page-right{box-shadow:inset 22px 0 28px -26px #634f38,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,0 2px 4px #21120866,8px 12px 17px -4px #21120866,16px 28px 40px -12px #1d100a66}
 #intro.book-intro .book-cover{box-shadow:inset 16px 0 24px -18px #6f593a,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,1px 3px 5px #2112082b}
@@ -2987,7 +2986,9 @@ function revealTreeFromBook(holdSeed){
   const camera=introBook.animate(cameraFrames,{duration:zoom,easing,fill:'both'});
   const fade=bookIntro.animate([{opacity:1,offset:0},{opacity:1,offset:.72,easing:'ease-in-out'},{opacity:0,offset:1}],{duration:zoom,fill:'both'});
   const ambientFade=deskAmbient.animate([{opacity:1,offset:0},{opacity:1,offset:.18},{opacity:0,offset:.68},{opacity:0,offset:1}],{duration:zoom,fill:'both'});
-  bookRevealAnimations.push(camera,ambientFade,fade);
+  // The page's text starts fading almost at once and takes its time, so it's gone well before the camera lands.
+  const noteFade=bookPreviewNote.animate([{opacity:1,offset:0},{opacity:1,offset:.06,easing:'ease-in-out'},{opacity:0,offset:.62},{opacity:0,offset:1}],{duration:zoom,fill:'both'});
+  bookRevealAnimations.push(camera,ambientFade,fade,noteFade);
   for(const animation of bookRevealAnimations)animation.startTime=zoomClickTime;
   fade.onfinish=finishBookReveal;
   followBookBackground(page,camera,zoom);
