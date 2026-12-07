@@ -2517,7 +2517,26 @@ function followBookBackground(page,camera,zoomDuration){
  }
  frame();
 }
-function revealTreeFromBook(){
+let seedHeldOnPage=false;
+function releaseSeedFromPage(){
+ if(!seedHeldOnPage)return;seedHeldOnPage=false;
+ const from=bookPreviewAcorn.getBoundingClientRect();bookPreviewAcorn.style.visibility='hidden';
+ originalSeed.style.visibility='';
+ if(!seedFlight)return;
+ const frames=seedFlight.effect.getKeyframes(),last=frames[frames.length-1];
+ seedFlight.effect.setKeyframes([{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'},{left:last.left,top:last.top,width:last.width,height:last.height}]);
+ seedFlight.currentTime=0;seedFlight.play();
+}
+function seedClearOfCurl({w,h},x,y){
+ const r=bookPreviewAcorn.getBoundingClientRect(),scale=bookPagePreview.getBoundingClientRect().width/(bookPagePreview.offsetWidth||1);
+ const ax=parseFloat(bookPreviewAcorn.style.left)||0,ay=parseFloat(bookPreviewAcorn.style.top)||0,margin=Math.hypot(r.width,r.height)/scale/2+10;
+ const dx=w-x,dy=h-y,length=Math.hypot(dx,dy);if(length<1)return false;
+ const nx=dx/length,ny=dy/length,acrossSpine=Math.max(0,Math.min(1,-x/w));
+ const extent=Math.min(length*(.70-.20*acrossSpine),w/Math.max(.001,nx));
+ // Distance from the lifted corner to the acorn, measured across the crease.
+ return (w-ax)*nx+(h-ay)*ny+margin<extent;
+}
+function revealTreeFromBook(holdSeed){
  const zoomClickTime=document.timeline.currentTime;
  if(bookOpening||started)return;
  bookOpening=true;bookCover.disabled=true;introExiting=true;
@@ -2530,8 +2549,10 @@ function revealTreeFromBook(){
  const layoutLeft=bookRect.left-matrix.m41,layoutTop=bookRect.top-matrix.m42;
  const pageX=page.left-bookRect.left,pageY=page.top-bookRect.top;
  // Prepare the real tree and measure the final landing before the camera moves.
- bookPreviewAcorn.style.visibility='hidden';
+ if(!holdSeed)bookPreviewAcorn.style.visibility='hidden';
  seedLaunchRect=rect;plantAfterIntroExit();
+ // While the cover is still turning, keep the acorn printed on the page beneath it; it lifts off once the page has passed.
+ if(holdSeed&&seedFlight){seedFlight.pause();originalSeed.style.visibility='hidden';seedHeldOnPage=true}
  bookTitle.classList.add('flower-released');
  // Hold the landed acorn on the transition layer until the book is gone.
  const land=seedFlight?.onfinish;
@@ -2835,13 +2856,15 @@ function settlePageCurl(page,x,y,open){
  cancelAnimationFrame(pageCurlFrame);
  introBook.classList.add('has-page-curl');
  introBook.classList.remove('is-dragging-page');
- if(open){captureCoverInk(page,true);revealTreeFromBook()}
+ if(open){captureCoverInk(page,true);revealTreeFromBook(true)}
  const from=performance.now(),duration=open?680:260;
  const endX=open?-page.w:page.w;
  function frame(now){
   const t=Math.max(0,Math.min(1,(now-from)/duration));
   const eased=1-Math.pow(1-t,3);
-  drawPageCurl(page,x+(endX-x)*eased,y+(page.h-y)*eased);
+  const cx=x+(endX-x)*eased,cy=y+(page.h-y)*eased;
+  drawPageCurl(page,cx,cy);
+  if(open&&seedHeldOnPage&&(t>=1||seedClearOfCurl(page,cx,cy)))releaseSeedFromPage();
   if(t<1){pageCurlFrame=requestAnimationFrame(frame);return}
   if(open){
    // The flat left page stays in the book and shares its reveal fade.
@@ -2944,7 +2967,7 @@ $('reset').onclick=()=>{
  clearTimeout(bookDropTimer);clearTimeout(bookRevealTimer);
  for(const animation of bookRevealAnimations)animation.cancel();bookRevealAnimations.length=0;
  $('scene').classList.remove('book-revealing');clearSeedFlowerMorph();resetWithBook();
- clearBookWindow();clearPageCurl();ignorePageClick=false;bookCover.prepend(originalSeed);bookTitle.classList.remove('flower-released');bookOpening=false;bookIntro.style.opacity='';bookPreviewAcorn.style.visibility='';fitBookBackground();bookCover.disabled=false;introBook.classList.remove('book-open');requestAnimationFrame(alignCoverFlower);bookCover.focus({preventScroll:true});
+ clearBookWindow();clearPageCurl();ignorePageClick=false;seedHeldOnPage=false;bookPreviewAcorn.style.visibility='';bookCover.prepend(originalSeed);bookTitle.classList.remove('flower-released');bookOpening=false;bookIntro.style.opacity='';bookPreviewAcorn.style.visibility='';fitBookBackground();bookCover.disabled=false;introBook.classList.remove('book-open');requestAnimationFrame(alignCoverFlower);bookCover.focus({preventScroll:true});
 };
 // Grow the title upward from its baseline, aligning its existing flower to the seed.
 function alignCoverFlower(){
