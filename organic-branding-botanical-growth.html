@@ -314,9 +314,26 @@ svg#svg{filter:saturate(.82)}
  .mobile-actions .controls #poll{display:none}
  #viewport{order:2;position:relative;flex:1;min-height:0;width:100%;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;background:#e9dcc4}
  .mobile-world-space{position:relative;margin:auto;flex:none}
+ .mobile-world-space.fitted{
+  isolation:isolate;
+  background:linear-gradient(180deg,#f2ead7 var(--fit-top),#eee4cc var(--fit-paper),#b69d78 var(--fit-soil),#e0ccaa var(--fit-bottom))
+ }
+ #viewport:has(>.mobile-world-space.fitted){overflow:hidden}
+ .mobile-world-space.fitted:has(>#world.soil-off){background:#eee5d0}
+ .mobile-world-space.fitted::before{
+  content:'';position:absolute;inset:0;pointer-events:none;opacity:.82;mix-blend-mode:multiply;
+  background:url("organic-branding-assets/paper-texture.webp") 0 0/var(--fit-tile) var(--fit-tile)
+ }
+ .mobile-world-space.fitted > #world.mobile-world{background:transparent!important}
+ .mobile-world-space.fitted > #world.mobile-world::before,
+ .mobile-world-space.fitted > #world.mobile-world::after{display:none}
  #world.mobile-world{position:absolute;left:0;top:0;transform-origin:0 0;width:var(--mobile-world-width,900px)!important;min-width:var(--mobile-world-width,900px)!important;height:var(--mobile-world-height,1500px)!important;min-height:var(--mobile-world-height,1500px)!important}
  #stages.stage{position:relative!important;order:3;inset:auto!important;transform:none!important;width:100%!important;max-width:none;margin:0;border-radius:0;display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:5px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));flex:none;z-index:20;border-width:1px 0 0}
  #stages .label{display:none}#stages button{flex:1;min-height:42px;min-width:62px;font-size:10px;white-space:nowrap;padding:6px 8px}
+ @media(max-width:540px){
+  #stages.stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+  #stages.stage button{width:100%;min-width:0;min-height:36px;padding:5px 4px}
+ }
  .mobile-world .zone-label,.mobile-world .hint{display:none}
  .mobile-world #organic-rootlets{display:none}
  #world.mobile-world{background:linear-gradient(180deg,#f2ead7 0%,#eee4cc 72.7%,#b69d78 73%,#e0ccaa 100%)!important}
@@ -436,8 +453,6 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 #intro.book-intro .book-spread-preview[hidden]{display:none}
 .book-preview-glow{position:absolute;z-index:9;transform:translate(-50%,-50%);pointer-events:none}
 .book-glow-flight{position:fixed;z-index:110;pointer-events:none;margin:0}
-/* The printed acorn shows under the cover (and in the corner peel) until the click; after that only the glowing acorn is seen. */
-#intro.book-intro .intro-book.book-open .book-preview-acorn{opacity:0!important}
 .book-cover-sprouts{position:absolute;inset:13px;pointer-events:none;backface-visibility:hidden;transform:translateZ(1px);z-index:1}
 .book-cover-sprouts svg{display:block;width:100%;height:100%}
 /* "Plant the seed" darkens and draws its underline in on rollover, together with the sprouts. */
@@ -1963,7 +1978,7 @@ function setMobileScale(next,focus){
  const center=focus||mobileCamera||{x:(viewport.scrollLeft+viewport.clientWidth/2)/mobileScale,y:(viewport.scrollTop+viewport.clientHeight/2)/mobileScale};
  if(mobileCameraFrame)cancelAnimationFrame(mobileCameraFrame);mobileCameraFrame=0;mobileCamera=null;
  mobileScale=Math.max(.08,Math.min(1.3,next));
- worldSpace.style.overflow='visible';world.style.transform=`scale(${mobileScale})`;
+ worldSpace.classList.remove('fitted');worldSpace.style.overflow='visible';world.style.transform=`scale(${mobileScale})`;
  worldSpace.style.width=mobileWorldWidth*mobileScale+'px';worldSpace.style.height=mobileWorldHeight*mobileScale+'px';
  mobileToolbar.querySelector('output').textContent=Math.round(mobileScale*100)+'%';
  viewport.scrollLeft=Math.max(0,center.x*mobileScale-viewport.clientWidth/2);viewport.scrollTop=Math.max(0,center.y*mobileScale-viewport.clientHeight/2);
@@ -1977,18 +1992,20 @@ function mobileTreeBounds(){
   const w=el.offsetWidth,h=el.offsetHeight;include(p.x-w/2,p.y-h/2,w,h);
   const path=paths[id];if(path){const box=path.getBBox();include(box.x,box.y,box.width,box.height);}
  }
- const seed=motionPoint('seed');
- if(seed&&stage===1)include(seed.x-28,seed.y-105,56,105);
+ const sprout=$('young-tree-sprout'),seed=motionPoint('seed');
+ if(seed&&sprout&&sprout.style.display!=='none'){
+  const box=sprout.getBBox();
+  include(seed.x+box.x,seed.y-18+box.y,box.width,box.height);
+ }
  for(const [id,group] of foliageGroups){
   if(!visible(id)||!visualStates.leaves)continue;
   const box=group.getBBox(),anchor=foliageAnchor(id);include(anchor.x+box.x,anchor.y+box.y,box.width,box.height);
  }
  if(!Number.isFinite(left))return null;
- const cx=(left+right)/2;let fl=left,fr=right,ft=top,fb=bottom;
- for(const el of growthFigures.values())if(!el.hidden){fl=Math.min(fl,el.offsetLeft);fr=Math.max(fr,el.offsetLeft+el.offsetWidth);ft=Math.min(ft,el.offsetTop);fb=Math.max(fb,el.offsetTop+el.offsetHeight);}
- // Keep the tree itself centred; the caption may only widen the frame symmetrically.
- const half=Math.max(cx-fl,fr-cx);
- return {x:cx,y:(ft+fb)/2,width:Math.max(120,2*half),height:Math.max(150,fb-ft)};
+ for(const el of growthFigures.values()){
+  if(!el.hidden&&!el.fadeAnimation&&el.offsetWidth&&el.offsetHeight)include(el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight);
+ }
+ return {x:(left+right)/2,y:(top+bottom)/2,width:Math.max(1,right-left),height:Math.max(1,bottom-top)};
 }
 function queueMobileFraming(){
  if(!mobileMounted||!mobileIsFit||!started||planting||mobileCameraFrame)return;
@@ -2000,18 +2017,23 @@ function frameMobileTree(now){
  const viewport=$('viewport'),width=viewport.clientWidth,height=viewport.clientHeight;
  if(!width||!height)return;
  const bounds=mobileTreeBounds();if(!bounds)return;
- const target={x:bounds.x,y:bounds.y,scale:Math.min(1.1,(width-32)/(bounds.width+32),(height-32)/(bounds.height+32))};
- // Never zoom out past the point where the world stops covering the view, so no bare strip shows.
- const cover=Math.max(width/mobileWorldWidth,height/mobileWorldHeight),useCover=cover<=Math.min(width/mobileWorldWidth,height/mobileWorldHeight)*1.15;
- target.scale=Math.max(.04,target.scale,useCover?cover:0);
+ const padding=Math.min(22,width*.055,height*.055);
+ const target={x:bounds.x,y:bounds.y,scale:Math.min(stage<=1?1.3:1.1,(width-2*padding)/bounds.width,(height-2*padding)/bounds.height)};
  const elapsed=Math.min(64,Math.max(1,now-(mobileCameraLast||now-16)));mobileCameraLast=now;
  const blend=reduced.matches||!mobileCamera?1:1-Math.exp(-elapsed/110);
  if(!mobileCamera)mobileCamera={...target};
  for(const key of ['x','y','scale'])mobileCamera[key]+=(target[key]-mobileCamera[key])*blend;
  mobileScale=mobileCamera.scale;
- worldSpace.style.overflow='hidden';worldSpace.style.width=width+'px';worldSpace.style.height=height+'px';
+ worldSpace.classList.add('fitted');worldSpace.style.overflow='hidden';worldSpace.style.width=width+'px';worldSpace.style.height=height+'px';
  const place=(view,size,focus)=>size<=view?(view-size)/2:Math.min(0,Math.max(view-size,view/2-focus*mobileScale));
- const tx=place(width,mobileWorldWidth*mobileScale,mobileCamera.x),ty=place(height,mobileWorldHeight*mobileScale,mobileCamera.y);
+ const worldHeight=mobileWorldHeight*mobileScale;
+ const tx=place(width,mobileWorldWidth*mobileScale,mobileCamera.x),ty=place(height,worldHeight,mobileCamera.y);
+ // Continue the sky and soil outside the sheet when the canopy needs a wider view.
+ worldSpace.style.setProperty('--fit-top',ty+'px');
+ worldSpace.style.setProperty('--fit-paper',(ty+worldHeight*.727)+'px');
+ worldSpace.style.setProperty('--fit-soil',(ty+worldHeight*.73)+'px');
+ worldSpace.style.setProperty('--fit-bottom',(ty+worldHeight)+'px');
+ worldSpace.style.setProperty('--fit-tile',(500*mobileScale)+'px');
  $('world').style.transform=`translate(${tx}px,${ty}px) scale(${mobileScale})`;
  viewport.scrollLeft=0;viewport.scrollTop=0;
  const output=mobileToolbar.querySelector('output'),label=Math.round(mobileScale*100)+'%';if(output.textContent!==label)output.textContent=label;
@@ -2579,14 +2601,14 @@ acornGlowCanvas.width=acornGlowCanvas.height=ACORN_GLOW_FRAME;acornGlowCanvas.hi
 const acornGlowContext=acornGlowCanvas.getContext('2d');
 const acornGlowScratch=document.createElement('canvas');acornGlowScratch.width=ACORN_GLOW_FRAME;acornGlowScratch.height=ACORN_GLOW_FRAME*2;
 const acornGlowScratchContext=acornGlowScratch.getContext('2d',{willReadFrequently:true});
-let acornGlowFrame=0,acornGlowFlight=null,acornGlowTimer=0;
+let acornGlowFrame=0,acornGlowFlight=null;
 function drawAcornGlow(){
- if(acornGlowVideo.readyState<2)return;
+ if(acornGlowVideo.readyState<2||!acornGlowScratchContext||!acornGlowContext)return false;
  const n=ACORN_GLOW_FRAME;
  acornGlowScratchContext.drawImage(acornGlowVideo,0,0,n,n*2);
  const colour=acornGlowScratchContext.getImageData(0,0,n,n),matte=acornGlowScratchContext.getImageData(0,n,n,n).data,px=colour.data;
  for(let i=3;i<px.length;i+=4)px[i]=matte[i-3];
- acornGlowContext.putImageData(colour,0,0);
+ acornGlowContext.putImageData(colour,0,0);return true;
 }
 function acornGlowLoop(){drawAcornGlow();if(!acornGlowVideo.paused&&!acornGlowVideo.ended)acornGlowFrame=requestAnimationFrame(acornGlowLoop)}
 // Measured outlines: the video's acorn in its first frame, and the painted acorn inside the drawing's box.
@@ -2597,112 +2619,43 @@ function glowGeometry(boxW,boxH){
  const size=PRINT_H*boxH/GLOW_BODY_H;
  return {size,dx:PRINT_DX*boxW,dy:PRINT_DY*boxH-GLOW_BODY_DY*size,squeeze:(PRINT_W*boxW)/(GLOW_BODY_W*size)};
 }
-let glowSqueeze=1;
-function placeAcornGlowOnPage(){
- const w=parseFloat(bookPreviewAcorn.style.width)||54,h=parseFloat(bookPreviewAcorn.style.height)||64,g=glowGeometry(w,h);
- glowSqueeze=g.squeeze;
- Object.assign(acornGlowCanvas.style,{left:(parseFloat(bookPreviewAcorn.style.left)+g.dx)+'px',top:(parseFloat(bookPreviewAcorn.style.top)+g.dy)+'px',width:g.size+'px',height:g.size+'px',transform:'translate(-50%,-50%)'});
+function acornGlowBox(rect){
+ const {size,dx,dy,squeeze}=glowGeometry(rect.width,rect.height);
+ return {left:(rect.left+rect.width/2+dx-size/2)+'px',top:(rect.top+rect.height/2+dy-size/2)+'px',width:size+'px',height:size+'px',transform:`scaleX(${squeeze})`};
 }
-function glowRectFor(rect){const g=glowGeometry(rect.width,rect.height),cx=rect.left+rect.width/2+g.dx,cy=rect.top+rect.height/2+g.dy;return {left:cx-g.size/2,top:cy-g.size/2,width:g.size,height:g.size}}
 function clearAcornGlow(){
- glowTracking=false;glowActive=false;glowDropped=false;
- cancelAnimationFrame(acornGlowFrame);clearTimeout(acornGlowTimer);acornGlowVideo.pause();
+ cancelAnimationFrame(acornGlowFrame);acornGlowVideo.pause();
  if(acornGlowFlight){acornGlowFlight.cancel();acornGlowFlight=null}
- acornGlowCanvas.className='book-preview-glow';acornGlowCanvas.removeAttribute('style');acornGlowCanvas.hidden=true;
- if(acornGlowCanvas.parentNode!==bookPagePreview)bookPagePreview.append(acornGlowCanvas);
+ acornGlowCanvas.remove();acornGlowCanvas.hidden=true;
 }
-bookPagePreview.append(acornGlowCanvas);
-let seedHeldOnPage=false,heldRevealAnimations=null;
-// The acorn glows on the open page, then falls to the ground as the camera moves in.
-let glowAnchor=null,glowTracking=false,glowLanding=null,glowActive=false;
-// The acorn's vertical axis: straight above where it will land in the guide.
-function glowAxisX(){
- if(seedFlight){const frames=seedFlight.effect.getKeyframes(),last=frames[frames.length-1];const x=parseFloat(last.left)+parseFloat(last.width)/2;if(Number.isFinite(x))return x}
- return innerWidth/2;
-}
-function trackGlowToPrint(){
- if(!glowTracking)return;
- // Match the printed acorn's height and size, but sit on the centre axis rather than over the page.
- const r=bookPreviewAcorn.getBoundingClientRect();glowAnchor={left:glowAxisX()-r.width/2,top:r.top,width:r.width,height:r.height};
- const g=glowRectFor(glowAnchor);Object.assign(acornGlowCanvas.style,{left:g.left+'px',top:g.top+'px',width:g.width+'px',height:g.height+'px'});
- requestAnimationFrame(trackGlowToPrint);
-}
+let seedHeldOnPage=false,bookRevealEnd=0;
 function releaseSeedFromPage(){
- if(!seedHeldOnPage)return;seedHeldOnPage=false;
- if(!reduced.matches&&acornGlowVideo.readyState>=1){
-  // The camera keeps moving: the acorn lifts off the page onto its own layer and glows there, then falls.
-  placeAcornGlowOnPage();
-  document.body.append(acornGlowCanvas);acornGlowCanvas.className='book-glow-flight';acornGlowCanvas.style.transform='none';
-  glowTracking=true;trackGlowToPrint();glowActive=true;
-  acornGlowCanvas.style.opacity='0';acornGlowCanvas.hidden=false;
-  let done=false;
-  // The fall starts as soon as the acorn reaches the middle; the video's end only matters if that never happened.
-  const finish=()=>{if(done)return;done=true;clearTimeout(acornGlowTimer);if(!glowDropped)dropAcornAndZoom()};
-  glowDropped=false;
-  acornGlowVideo.onended=finish;acornGlowVideo.onerror=finish;
-  if(acornGlowVideo.paused){const p=acornGlowVideo.play();if(p)p.catch(finish)}
-  if(acornGlowVideo.readyState>=2)fadeInAcornGlow();
-  else acornGlowVideo.addEventListener('playing',()=>{if(!done)fadeInAcornGlow()},{once:true});
-  acornGlowTimer=setTimeout(finish,((acornGlowVideo.duration||3.6)+1.5)*1000);
-  return;
- }
- dropAcornAndZoom();
-}
-function fadeInAcornGlow(){
- // Appear at once, in the video's own proportions, and head straight for the middle.
- cancelAnimationFrame(acornGlowFrame);acornGlowLoop();
- acornGlowCanvas.style.opacity='1';bookPreviewAcorn.style.visibility='hidden';
- glowTracking=false;settleGlowInView();
-}
-// The camera carries the page acorn up and out of frame, so the glowing acorn drifts down to hover above the horizon.
-function settleGlowInView(){
- if(!glowAnchor||acornGlowCanvas.hidden)return;
- const base=parseFloat(bookPreviewAcorn.style.width)||glowAnchor.width;
- const w=Math.min(glowAnchor.width,base*1.4),h=w*(glowAnchor.height/glowAnchor.width);
- const target={left:glowAxisX()-w/2,top:innerHeight*.3-h/2,width:w,height:h};
- const a=glowRectFor(glowAnchor),b=glowRectFor(target),box=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
- glowAnchor=target;Object.assign(acornGlowCanvas.style,box(b));
- // Reach the middle quickly, arriving at rest, then go straight into the slow-starting fall.
- const drift=acornGlowCanvas.animate([box(a),box(b)],{duration:420,easing:'cubic-bezier(.2,.7,.35,1)'});
- drift.onfinish=()=>{if(!glowDropped&&!acornGlowCanvas.hidden)dropAcornAndZoom(true)};
-}
-let glowDropped=false;
-function dropAcornAndZoom(gentle){
- if(glowDropped&&gentle)return;glowDropped=true;
- glowTracking=false;
- const glowing=!acornGlowCanvas.hidden;
- const from=glowing&&glowAnchor?glowAnchor:bookPreviewAcorn.getBoundingClientRect();
- bookPreviewAcorn.style.visibility='hidden';
- originalSeed.style.visibility=glowing?'hidden':'';
- if(!seedFlight)return;
+ if(!seedHeldOnPage||!seedFlight)return;
+ seedHeldOnPage=false;
+ // The print and the airborne drawing share the exact launch rectangle.
+ const from=bookPreviewAcorn.getBoundingClientRect();
  const frames=seedFlight.effect.getKeyframes(),last=frames[frames.length-1];
- seedFlight.effect.setKeyframes([{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'},{left:last.left,top:last.top,width:last.width,height:last.height}]);
- if(gentle){
-  // Fall for the rest of the glow: barely moving at first, then picking up speed like a dropped seed.
-  const left=Math.max(0,(acornGlowVideo.duration||3.6)-acornGlowVideo.currentTime);
-  seedFlight.effect.updateTiming({duration:Math.max(1500,left*1000+150),easing:'cubic-bezier(.55,0,.85,.4)'});
- }
- seedFlight.currentTime=0;seedFlight.play();
- if(glowing){
-  // The glowing acorn itself makes the fall, so it never swaps to the drawing mid-air; it lands as the guide's acorn.
-  const to={left:parseFloat(last.left),top:parseFloat(last.top),width:parseFloat(last.width),height:parseFloat(last.height)};
-  const a=glowRectFor(from),b=glowRectFor(to),box=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
-  document.body.append(acornGlowCanvas);acornGlowCanvas.className='book-glow-flight';
-  Object.assign(acornGlowCanvas.style,{transform:'none',...box(a)});
-  const timing=seedFlight.effect.getTiming();
-  acornGlowFlight=acornGlowCanvas.animate([box(a),box(b)],{duration:timing.duration,easing:timing.easing,fill:'forwards'});
-  // If the book has already handed off to the guide, plant the acorn as soon as it lands.
-  seedFlight.onfinish=()=>{glowActive=false;if(glowLanding){const land=glowLanding;glowLanding=null;land.call(seedFlight)}clearAcornGlow()};
- }
-}
-function seedClearOfCurl({w,h},x,y){
- const r=bookPreviewAcorn.getBoundingClientRect(),scale=bookPagePreview.getBoundingClientRect().width/(bookPagePreview.offsetWidth||1);
- const ax=parseFloat(bookPreviewAcorn.style.left)||0,ay=parseFloat(bookPreviewAcorn.style.top)||0,margin=Math.hypot(r.width,r.height)/scale/2+10;
- const dx=w-x,dy=h-y,length=Math.hypot(dx,dy);if(length<1)return false;
- const nx=dx/length,ny=dy/length,acrossSpine=Math.max(0,Math.min(1,-x/w));
- const extent=Math.min(length*(.70-.20*acrossSpine),w/Math.max(.001,nx));
- // Distance from the lifted corner to the acorn, measured across the crease.
- return (w-ax)*nx+(h-ay)*ny+margin<extent;
+ const to={left:parseFloat(last.left),top:parseFloat(last.top),width:parseFloat(last.width),height:parseFloat(last.height)};
+ const start=document.timeline.currentTime;
+ const duration=Math.max(1,bookRevealEnd-start);
+ const box=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+ const easing='cubic-bezier(.55,0,.85,.4)';
+ seedFlight.effect.setKeyframes([box(from),box(to)]);
+ seedFlight.effect.updateTiming({duration,easing});
+ seedFlight.play();seedFlight.startTime=start;
+ originalSeed.style.visibility='';
+ bookPreviewAcorn.style.visibility='hidden';
+ // The drawing stays underneath the glow, including when the video is unavailable.
+ if(!drawAcornGlow())return;
+ acornGlowCanvas.className='book-glow-flight';
+ acornGlowCanvas.hidden=false;
+ document.body.append(acornGlowCanvas);
+ acornGlowFlight=acornGlowCanvas.animate([acornGlowBox(from),acornGlowBox(to)],{duration,easing,fill:'both'});
+ const glowOpacity=acornGlowCanvas.animate([{opacity:0},{opacity:1,offset:.32},{opacity:.9,offset:.74},{opacity:0}],{duration,fill:'both'});
+ acornGlowFlight.startTime=glowOpacity.startTime=start;
+ bookRevealAnimations.push(glowOpacity);
+ acornGlowVideo.playbackRate=Math.max(1,Math.min(4,(acornGlowVideo.duration||3.6)*1000/duration));
+ acornGlowVideo.play().then(()=>{if(!acornGlowCanvas.hidden)acornGlowLoop()}).catch(()=>{acornGlowCanvas.hidden=true});
 }
 function revealTreeFromBook(holdSeed){
  riseBookGround();
@@ -2722,13 +2675,13 @@ function revealTreeFromBook(holdSeed){
  seedLaunchRect=rect;plantAfterIntroExit();
  // While the cover is still turning, keep the acorn printed on the page beneath it; it lifts off once the page has passed.
  if(holdSeed&&seedFlight){seedFlight.pause();originalSeed.style.visibility='hidden';seedHeldOnPage=true}
- // Get the glow video rolling now (it opens on the acorn at rest) so it's ready the moment the page clears the acorn.
- if(holdSeed&&!reduced.matches){acornGlowVideo.currentTime=0;const p=acornGlowVideo.play();if(p)p.catch(()=>{})}
+ if(holdSeed&&acornGlowVideo.readyState>=1)acornGlowVideo.currentTime=0;
  bookTitle.classList.add('flower-released');
  // Hold the landed acorn on the transition layer until the book is gone.
  const land=seedFlight?.onfinish;
  if(seedFlight)seedFlight.onfinish=null;
  const zoom=reduced.matches?0:1800;
+ bookRevealEnd=zoomClickTime+zoom;
  introBook.classList.add('book-open');
  const scene=$('scene'),full=scene.getBoundingClientRect();
  if(!reduced.matches){
@@ -2765,8 +2718,8 @@ function revealTreeFromBook(holdSeed){
   bookIntro.style.opacity='0';
   bookIntro.classList.add('gone');
   clearBookWindow();scene.classList.remove('book-revealing');introExiting=false;
-  if(glowActive||seedHeldOnPage)glowLanding=land;
-  else{if(seedFlight&&land){seedFlight.finish();land.call(seedFlight)}clearAcornGlow()}
+  if(seedFlight&&land){seedFlight.finish();land.call(seedFlight)}
+  clearAcornGlow();
   for(const animation of bookRevealAnimations)animation.cancel();
   bookRevealAnimations.length=0;
  }
@@ -3153,11 +3106,11 @@ function settlePageCurl(page,x,y,open){
   const eased=1-Math.pow(1-t,3);
   const cx=x+(endX-x)*eased,cy=y+(page.h-y)*eased;
   drawPageCurl(page,cx,cy);
-  if(open&&seedHeldOnPage&&(t>=1||seedClearOfCurl(page,cx,cy)))releaseSeedFromPage();
   if(t<1){pageCurlFrame=requestAnimationFrame(frame);return}
   if(open){
    // The flat left page stays in the book and shares its reveal fade.
    bookCover.style.visibility='hidden';
+   releaseSeedFromPage();
   }else clearPageCurl();
  }
  pageCurlFrame=requestAnimationFrame(frame);
@@ -3256,7 +3209,7 @@ $('reset').onclick=()=>{
  clearTimeout(bookDropTimer);clearTimeout(bookRevealTimer);
  for(const animation of bookRevealAnimations)animation.cancel();bookRevealAnimations.length=0;
  $('scene').classList.remove('book-revealing');clearSeedFlowerMorph();resetWithBook();
- clearBookWindow();clearPageCurl();ignorePageClick=false;seedHeldOnPage=false;heldRevealAnimations=null;clearAcornGlow();bookPreviewAcorn.style.visibility='';sinkBookGround();bookCover.prepend(originalSeed);bookTitle.classList.remove('flower-released');bookOpening=false;bookIntro.style.opacity='';bookPreviewAcorn.style.visibility='';fitBookBackground();bookCover.disabled=false;introBook.classList.remove('book-open');requestAnimationFrame(alignCoverFlower);bookCover.focus({preventScroll:true});
+ clearBookWindow();clearPageCurl();ignorePageClick=false;seedHeldOnPage=false;clearAcornGlow();bookPreviewAcorn.style.visibility='';sinkBookGround();bookCover.prepend(originalSeed);bookTitle.classList.remove('flower-released');bookOpening=false;bookIntro.style.opacity='';bookPreviewAcorn.style.visibility='';fitBookBackground();bookCover.disabled=false;introBook.classList.remove('book-open');requestAnimationFrame(alignCoverFlower);bookCover.focus({preventScroll:true});
 };
 // Grow the title upward from its baseline, aligning its existing flower to the seed.
 function alignCoverFlower(){
