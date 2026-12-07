@@ -2630,14 +2630,11 @@ function releaseSeedFromPage(){
  }
  dropAcornAndZoom();
 }
-// Cross-fade quickly from the printed acorn to the video.
 function fadeInAcornGlow(){
- cancelAnimationFrame(acornGlowFrame);acornGlowLoop();const duration=280;
- // Start on the drawing's exact outline, then relax into the video's own proportions: a morph, not a swap.
- acornGlowCanvas.animate([{opacity:0,transform:`scaleX(${glowSqueeze})`,offset:0},{opacity:1,transform:`scaleX(${glowSqueeze})`,offset:.35},{opacity:1,transform:'scaleX(1)',offset:1}],{duration:duration*2.6,easing:'cubic-bezier(.4,0,.2,1)'});
- acornGlowCanvas.style.opacity='1';
- const fade=bookPreviewAcorn.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-in',fill:'forwards'});
- fade.onfinish=()=>{bookPreviewAcorn.style.visibility='hidden';fade.cancel();glowTracking=false;settleGlowInView()};
+ // Appear at once, in the video's own proportions, and head straight for the middle.
+ cancelAnimationFrame(acornGlowFrame);acornGlowLoop();
+ acornGlowCanvas.style.opacity='1';bookPreviewAcorn.style.visibility='hidden';
+ glowTracking=false;settleGlowInView();
 }
 // The camera carries the page acorn up and out of frame, so the glowing acorn drifts down to hover above the horizon.
 function settleGlowInView(){
