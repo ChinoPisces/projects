@@ -1646,17 +1646,25 @@ function arrangeReferenceRoots(){
 
 
 const limbBarkGroups=new Map();
+// The trunk's oak bark, carried out along every limb and root so the whole tree reads as one piece of wood:
+// shading across each limb's width (lit from the candle, upper left), braided furrows that crowd toward
+// the limb's edges, lit ridge tops and short cracks. Finer limbs get fewer, finer furrows.
+const LIGHT_DIR=(()=>{const x=.78,y=.62,m=Math.hypot(x,y);return {x:x/m,y:y/m}})();
+function limbBarkPlan(d){return d===1?{steps:26,furrows:11,cracks:12,shades:4}:d===2?{steps:18,furrows:6,cracks:4,shades:3}:{steps:12,furrows:3,cracks:0,shades:2}}
 function updateLimbBark(force=false){
  const svg=$('svg'),defs=svg.querySelector('defs');
  let layer=$('limb-bark-detail');if(!layer){layer=document.createElementNS(NS,'g');layer.id='limb-bark-detail';layer.setAttribute('pointer-events','none');$('edges').after(layer);}
- layer.style.opacity=String(Math.max(0,(oakMaturity-.22)/.78));
+ layer.style.opacity=String(Math.max(0,Math.min(1,(oakMaturity-.2)/.6)));
  for(const [id,edge] of Object.entries(paths)){
   let entry=limbBarkGroups.get(id);
-  if(!entry){
-   const clip=document.createElementNS(NS,'clipPath'),mask=document.createElementNS(NS,'path'),group=document.createElementNS(NS,'g');clip.id='limb-bark-clip-'+id;clip.setAttribute('clipPathUnits','userSpaceOnUse');clip.append(mask);defs.append(clip);group.setAttribute('clip-path','url(#'+clip.id+')');layer.append(group);
-   const count=depth(id)===1?9:depth(id)===2?5:2;
-   for(let i=0;i<count;i++){const line=document.createElementNS(NS,'path');line.setAttribute('fill','none');line.setAttribute('stroke',i%3===0?'#c6b18b':'#30291f');line.setAttribute('stroke-opacity',i%3===0?'.24':'.30');line.setAttribute('stroke-width',depth(id)===1?(i%3===0?'.7':'1.0'):depth(id)===2?'.55':'.32');line.setAttribute('stroke-linecap','round');group.append(line);}
-   entry={group,mask};limbBarkGroups.set(id,entry);
+  const plan=limbBarkPlan(Math.min(3,depth(id)));
+  if(!entry||entry.version!==2){
+   if(entry)entry.group.replaceChildren();
+   if(!entry){const clip=document.createElementNS(NS,'clipPath'),mask=document.createElementNS(NS,'path'),group=document.createElementNS(NS,'g');clip.id='limb-bark-clip-'+id;clip.setAttribute('clipPathUnits','userSpaceOnUse');clip.append(mask);defs.append(clip);group.setAttribute('clip-path','url(#'+clip.id+')');layer.append(group);entry={group,mask}}
+   const add=(cls,fill,op,n)=>{for(let i=0;i<n;i++){const p=document.createElementNS(NS,'path');p.setAttribute('class',cls);p.setAttribute('fill',fill);p.setAttribute('fill-opacity',op);entry.group.append(p)}};
+   add('bark-shade','#1c150e','.12',plan.shades);add('bark-light','#d9bf92','.05',1);
+   add('bark-furrow','#21190f','.58',plan.furrows);add('bark-ridge','#d6bc8e','.2',Math.max(0,plan.furrows-1));add('bark-crack','#21190f','.5',plan.cracks);
+   entry.version=2;entry.signature='';limbBarkGroups.set(id,entry);
   }
   entry.group.style.display=visible(id)?'':'none';if(!visible(id))continue;
   entry.mask.setAttribute('d',edge.getAttribute('d')||'');entry.group.removeAttribute('transform');
@@ -1666,20 +1674,45 @@ function updateLimbBark(force=false){
   if(!force&&(entry.signature===signature||(oakGrowing&&now-(entry.lastBuild||0)<34)))continue;
   entry.signature=signature;entry.lastBuild=now;
   const root=roots.includes(id)||roots.includes(data[id].parent),g=woodGeometry(a,b,id);
-  const hash=[...id].reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,17),phase=(hash%97)*.09;
-  [...entry.group.children].forEach((line,i,all)=>{
-   const majorFork=main.includes(id)||roots.includes(id);
-   const pts=[],start=id==='visuals'?0:(majorFork?.075:.045)+(i%3)*.018+(hash%7)*.003,end=.95-(i%4)*.025,side=(i/(all.length-1||1)-.5)*1.65;
-   for(let j=0;j<=30;j++){
-    const t=start+(end-start)*j/30,p=root?gnarledRootPoint(a,b,id,t,g):gnarledBranchPoint(a,b,id,t,g),m=Math.hypot(p.vx,p.vy)||1;
-    const radius=p.tip+(p.base-p.tip)*Math.pow(1-t,root?1.1:1.5);
-    const knot=Math.exp(-Math.pow((t-(.28+(hash%17)*.02))/.08,2));
-    const off=radius*(side+Math.sin(t*19+i+phase)*.055+Math.sign(side||1)*knot*.15);
-    pts.push([p.x-p.vy/m*off,p.y+p.vx/m*off]);
-   }
-   if(!line.dataset.ribbon){line.dataset.ribbon=line.getAttribute('stroke-width');line.setAttribute('fill',line.getAttribute('stroke'));line.setAttribute('stroke','none');line.removeAttribute('stroke-dasharray')}
-   line.setAttribute('d',barkRibbon(pts,+line.dataset.ribbon,(hash%53)*.37+i*1.3,!main.includes(id)));
-   line.setAttribute('fill-opacity',main.includes(id)?(i%3===0?'.16':'.23'):majorFork?(i%3===0?'.15':'.23'):(i%3===0?'.24':'.30'));
+  const hash=[...id].reduce((v,c)=>(v*31+c.charCodeAt(0))>>>0,17),R=n=>barkRand(hash%997+n*1.37);
+  // Sample the limb's centre line, its sideways direction and its half-width.
+  const S=plan.steps,axis=[];let nxSum=0,nySum=0,rSum=0;
+  for(let j=0;j<=S;j++){
+   const t=.01+.98*j/S,p=root?gnarledRootPoint(a,b,id,t,g):gnarledBranchPoint(a,b,id,t,g),m=Math.hypot(p.vx,p.vy)||1;
+   const r=p.tip+(p.base-p.tip)*Math.pow(1-t,root?1.1:1.5),nx=-p.vy/m,ny=p.vx/m;
+   axis.push({x:p.x,y:p.y,nx,ny,r});nxSum+=nx;nySum+=ny;rSum+=r;
+  }
+  const rMid=rSum/axis.length,at=(j,u)=>{const q=axis[j];return [q.x+q.nx*q.r*u,q.y+q.ny*q.r*u]};
+  // Which side of the limb faces away from the candle.
+  const away=Math.sign(nxSum*LIGHT_DIR.x+nySum*LIGHT_DIR.y)||1;
+  const kids=cls=>entry.group.querySelectorAll('.'+cls);
+  // Shading tapers to nothing at both ends, so it blends into the parent limb and the tip instead of stopping squarely.
+  const ease=j=>{const t=j/S,k=Math.max(0,Math.min(1,t/.22,(1-t)/.14));return k*k*(3-2*k)};
+  const band=(u0,u1,toward)=>{const L=[],Rr=[];axis.forEach((q,j)=>{const e=ease(j),c=toward??(Math.abs(u0)>Math.abs(u1)?u0:u1);
+   L.push(at(j,c+(u0-c)*e).map(v=>v.toFixed(2)).join(','));Rr.push(at(j,c+(u1-c)*e).map(v=>v.toFixed(2)).join(','))});return 'M'+L.join('L')+'L'+Rr.reverse().join('L')+'Z'};
+  kids('bark-shade').forEach((p,i)=>p.setAttribute('d',away>0?band(.2+i*.16,1.25):band(-1.25,-.2-i*.16)));
+  kids('bark-light').forEach(p=>p.setAttribute('d',away>0?band(-.6,-.12,-.36):band(.12,.6,.36)));
+  const lanes=[];
+  for(let i=0;i<plan.furrows;i++){
+   const theta=-1.3+2.6*(i+.5)/plan.furrows,phase=R(i)*6.28,freq=4+R(i+40)*5;
+   lanes.push({theta,lane:axis.map((q,j)=>{const t=j/S,th=theta+.08*Math.sin(t*freq+phase)+.03*Math.sin(t*15+phase*2.1);return Math.sin(Math.max(-1.45,Math.min(1.45,th)))})});
+  }
+  const scale=Math.max(.35,Math.min(1.6,rMid*.05))*Math.max(.5,oakMaturity);
+  const furrows=kids('bark-furrow');
+  lanes.forEach(({lane,theta},i)=>{
+   const j0=Math.floor(R(i+160)*Math.max(1,S*.12)),j1=S-Math.floor(R(i+170)*Math.max(1,S*.2));
+   furrows[i].setAttribute('d',barkRibbon(lane.map((u,j)=>at(j,u)).slice(j0,j1+1),scale*(1.1+1.1*R(i+80))*(.45+.55*Math.cos(theta)),i*2.3+hash%13,R(i+120)<.4));
+  });
+  kids('bark-ridge').forEach((p,i)=>{
+   const th=(lanes[i].theta+lanes[i+1].theta)/2,lit=Math.max(0,Math.min(1,(.55+away*th*-1)/.9*(away>0?1:1)));
+   const facing=Math.max(0,Math.min(1,(.5-away*th)/.9));
+   p.setAttribute('d',barkRibbon(lanes[i].lane.map((u,j)=>at(j,u*.62+lanes[i+1].lane[j]*.38)).slice(Math.floor(R(i+180)*S*.15),S-Math.floor(1+R(i+190)*S*.2)),scale*.7*(.5+.5*Math.cos(th)),i*3.1+2,true));
+   p.setAttribute('fill-opacity',(.24*facing).toFixed(3));
+  });
+  kids('bark-crack').forEach((p,k)=>{
+   const i=Math.floor(R(k+200)*(plan.furrows-1)),j=1+Math.floor(R(k+300)*(S-3));
+   const p1=at(j,lanes[i].lane[j]),p2=at(j+1,lanes[i+1].lane[j+1]),m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2];
+   p.setAttribute('d',barkRibbon([p1,m,p2],scale*(.5+.5*R(k+600))*(.5+.5*Math.cos(lanes[i].theta)),k*1.9,false));
   });
  }
 }
