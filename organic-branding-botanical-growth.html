@@ -2585,7 +2585,7 @@ function placeAcornGlowOnPage(){
 }
 function glowRectFor(rect){const g=glowGeometry(rect.width,rect.height),cx=rect.left+rect.width/2+g.dx,cy=rect.top+rect.height/2+g.dy;return {left:cx-g.size/2,top:cy-g.size/2,width:g.size,height:g.size}}
 function clearAcornGlow(){
- glowTracking=false;glowActive=false;
+ glowTracking=false;glowActive=false;glowDropped=false;
  cancelAnimationFrame(acornGlowFrame);clearTimeout(acornGlowTimer);acornGlowVideo.pause();
  if(acornGlowFlight){acornGlowFlight.cancel();acornGlowFlight=null}
  acornGlowCanvas.className='book-preview-glow';acornGlowCanvas.removeAttribute('style');acornGlowCanvas.hidden=true;
@@ -2610,13 +2610,13 @@ function releaseSeedFromPage(){
   glowTracking=true;trackGlowToPrint();glowActive=true;
   acornGlowCanvas.style.opacity='0';acornGlowCanvas.hidden=false;
   let done=false;
-  const finish=()=>{if(done)return;done=true;clearTimeout(acornGlowTimer);cancelAnimationFrame(acornGlowFrame);drawAcornGlow();dropAcornAndZoom()};
+  // The fall starts as soon as the acorn reaches the middle; the video's end only matters if that never happened.
+  const finish=()=>{if(done)return;done=true;clearTimeout(acornGlowTimer);if(!glowDropped)dropAcornAndZoom()};
+  glowDropped=false;
   acornGlowVideo.onended=finish;acornGlowVideo.onerror=finish;
   if(acornGlowVideo.paused){const p=acornGlowVideo.play();if(p)p.catch(finish)}
   if(acornGlowVideo.readyState>=2)fadeInAcornGlow();
   else acornGlowVideo.addEventListener('playing',()=>{if(!done)fadeInAcornGlow()},{once:true});
-  // Follow the page acorn only for the cross-fade, then hold still on screen while the camera moves in.
-
   acornGlowTimer=setTimeout(finish,((acornGlowVideo.duration||3.6)+1.5)*1000);
   return;
  }
@@ -2639,9 +2639,13 @@ function settleGlowInView(){
  const target={left:innerWidth/2-w/2,top:innerHeight*.3-h/2,width:w,height:h};
  const a=glowRectFor(glowAnchor),b=glowRectFor(target),box=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
  glowAnchor=target;Object.assign(acornGlowCanvas.style,box(b));
- acornGlowCanvas.animate([box(a),box(b)],{duration:900,easing:'cubic-bezier(.3,0,.2,1)'});
+ // Reach the middle quickly, arriving at rest, then go straight into the slow-starting fall.
+ const drift=acornGlowCanvas.animate([box(a),box(b)],{duration:420,easing:'cubic-bezier(.2,.7,.35,1)'});
+ drift.onfinish=()=>{if(!glowDropped&&!acornGlowCanvas.hidden)dropAcornAndZoom(true)};
 }
-function dropAcornAndZoom(){
+let glowDropped=false;
+function dropAcornAndZoom(gentle){
+ if(glowDropped&&gentle)return;glowDropped=true;
  glowTracking=false;
  const glowing=!acornGlowCanvas.hidden;
  const from=glowing&&glowAnchor?glowAnchor:bookPreviewAcorn.getBoundingClientRect();
@@ -2650,6 +2654,11 @@ function dropAcornAndZoom(){
  if(!seedFlight)return;
  const frames=seedFlight.effect.getKeyframes(),last=frames[frames.length-1];
  seedFlight.effect.setKeyframes([{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'},{left:last.left,top:last.top,width:last.width,height:last.height}]);
+ if(gentle){
+  // Fall for the rest of the glow: barely moving at first, then picking up speed like a dropped seed.
+  const left=Math.max(0,(acornGlowVideo.duration||3.6)-acornGlowVideo.currentTime);
+  seedFlight.effect.updateTiming({duration:Math.max(1500,left*1000+150),easing:'cubic-bezier(.55,0,.85,.4)'});
+ }
  seedFlight.currentTime=0;seedFlight.play();
  if(glowing){
   // The glowing acorn itself makes the fall, so it never swaps to the drawing mid-air; it lands as the guide's acorn.
