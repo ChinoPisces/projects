@@ -953,15 +953,32 @@ function updateOakTrunk(progress){
  // A broad, continuous base with restrained short bends; the fork stays anchored.
  const left=[],right=[];
  // The base flares into a root collar that runs down over the tops of the roots, so the trunk sits on them naturally.
- const sink=22*oakMaturity,flareFrom=-sink/Math.max(h,1);
+ // Size the collar to the trunk that has grown so far, so a young trunk never balloons.
+ const sink=Math.min(16*oakMaturity,h*.28),flareFrom=-sink/Math.max(h,1);
  for(let i=0;i<=56;i++){
   const t=flareFrom+(1-flareFrom)*i/56,tt=Math.max(0,t),envelope=Math.sin(Math.PI*tt)**2;
   const center=x+2.2*oakMaturity*envelope*Math.sin(tt*Math.PI*6);
-  const collar=Math.max(0,1-tt/.3),below=Math.max(0,-t*h/Math.max(sink,1));
-  const radius=oakMaturity*(34+26*Math.pow(1-tt,1.25)+1.2*envelope*Math.sin(tt*Math.PI*8+.6)+22*collar*collar+8*Math.sqrt(below)*(1-below)-10*below*below);
+  const collar=Math.max(0,1-tt/.24),below=Math.max(0,-t*h/Math.max(sink,1));
+  const radius=oakMaturity*(34+26*Math.pow(1-tt,1.25)+1.2*envelope*Math.sin(tt*Math.PI*8+.6)+11*collar*collar*Math.min(1,h/60)+6*Math.sqrt(below)*(1-below)-6*below*below);
   const py=y-h*t;
   left.push([center-radius,py]);right.push([center+radius,py]);
  }
+ // Fade the base out over the roots instead of ending on a hard edge; the bark reads as one piece of wood.
+ let fade=$('trunk-root-fade');
+ if(!fade){
+  const defs=$('svg').querySelector('defs');
+  // Above the collar the trunk is solid. Below it, the trunk only shows where a root runs underneath, fading along it,
+  // so the base turns into the roots' tops instead of sitting on them as a separate shape.
+  defs.insertAdjacentHTML('beforeend','<linearGradient id="trunk-root-fade-tone" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="trunk-root-paths" maskUnits="userSpaceOnUse"><g class="trunk-root-copies" fill="#fff"></g></mask><mask id="trunk-root-fade" maskUnits="userSpaceOnUse"><rect x="-20000" y="-20000" width="40000" height="20000" fill="#fff"/><rect class="trunk-fade-band" x="-20000" width="40000" fill="url(#trunk-root-fade-tone)" mask="url(#trunk-root-paths)"/></mask>');
+  fade=$('trunk-root-fade');trunk.setAttribute('mask','url(#trunk-root-fade)');
+ }
+ {const top=y-sink*.5,bottom=y+sink*2.2+6*oakMaturity,tone=$('trunk-root-fade-tone'),band=fade.querySelector('.trunk-fade-band');
+  fade.firstElementChild.setAttribute('height',String(top+20000));band.setAttribute('y',String(top));band.setAttribute('height',String(bottom-top));
+  tone.setAttribute('y1',String(top));tone.setAttribute('y2',String(bottom));
+  const copies=$('svg').querySelector('.trunk-root-copies'),live=[...$('edges').querySelectorAll('.root-edge:not(.hidden)')];
+  while(copies.childElementCount<live.length)copies.append(document.createElementNS(NS,'path'));
+  [...copies.children].forEach((c,i)=>c.setAttribute('d',live[i]?live[i].getAttribute('d')||'':''));
+  const grain=$('trunk-bark-detail');if(grain&&!grain.getAttribute('mask'))grain.setAttribute('mask','url(#trunk-root-fade)')}
  trunk.setAttribute('d','M'+left.map(p=>p.join(',')).join('L')+
   'Q'+x+','+(y-h-9)+' '+right[right.length-1].join(',')+
   'L'+right.reverse().map(p=>p.join(',')).join('L')+
