@@ -953,18 +953,24 @@ function gnarledRootCurve(a,b,id){
  return 'M'+left.map(p=>p.join(',')).join('L')+'L'+right.reverse().map(p=>p.join(',')).join('L')+'Z';
 }
 
-let oakResizing=false,oakGrowthProgress=0,oakTrunkHeight=0,oakTrunkFrom=0,oakMaturity=.10,oakMaturityFrom=.10,woodGrowthStage=0,youngSproutTransition=0,leafBudGrowth=new Map(),leafBudProgress=1;
+let oakBaseShift=0,oakBaseShiftFrom=0,oakGrowthEase=1,oakResizing=false,oakGrowthProgress=0,oakTrunkHeight=0,oakTrunkFrom=0,oakMaturity=.10,oakMaturityFrom=.10,woodGrowthStage=0,youngSproutTransition=0,leafBudGrowth=new Map(),leafBudProgress=1;
 function treeMaturityTarget(){return [.08,.12,.30,.48,.73,1][woodGrowthStage]??.1;}
+// Where the roots meet the ground, from their final layout (not their half-grown outlines), so it never jumps mid-growth.
 function rootSpreadCentre(x,y,depth){
+ const seed=positions.seed;if(!seed)return 0;
  let lo=Infinity,hi=-Infinity;
- for(const root of $('edges').querySelectorAll('.root-edge:not(.hidden)')){
-  const n=(root.getAttribute('d')||'').match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi);if(!n)continue;
-  for(let k=0;k+1<n.length;k+=2){const px=+n[k],py=+n[k+1];if(py>=y+3&&py<=y+depth){if(px<lo)lo=px;if(px>hi)hi=px}}
+ for(const id of roots){
+  if(!visible(id)||!positions[id])continue;
+  const g=woodGeometry(seed,positions[id],id);
+  let p=null;for(let i=1;i<=60;i++){const q=gnarledRootPoint(seed,positions[id],id,i/60,g);if(q.y-seed.y>=depth){p=q;break}}
+  if(!p)continue;const w=(g.base||10)*.9;
+  lo=Math.min(lo,p.x-w);hi=Math.max(hi,p.x+w);
  }
  if(!(hi>lo))return 0;
- return Math.max(-15,Math.min(15,((lo+hi)/2-x)*.5));
+ return Math.max(-15,Math.min(15,((lo+hi)/2-seed.x)*.5));
 }
 function updateOakTrunk(progress){
+ oakGrowthEase=progress;
  oakMaturity=oakMaturityFrom+(treeMaturityTarget()-oakMaturityFrom)*progress;
  const trunk=$('trunk'),seed=previous.seed||positions.seed;
  const world=$('world'),fullHeight=world.classList.contains('mobile-world')?world.clientHeight*.075:82;
@@ -984,7 +990,8 @@ function updateOakTrunk(progress){
  const sink=Math.min(9*oakMaturity,h*.18),flareFrom=-sink/Math.max(h,1);
  // The roots don't spread evenly from the seed, so centre the trunk's base on where they actually meet the ground,
  // easing back to the seed's axis partway up so the fork above stays where it is.
- const baseShift=rootSpreadCentre(x,y,Math.max(10,22*oakMaturity));
+ oakBaseShift=oakBaseShiftFrom+(rootSpreadCentre(x,y,Math.max(10,22*treeMaturityTarget()))-oakBaseShiftFrom)*oakGrowthEase;
+ const baseShift=oakBaseShift;
  for(let i=0;i<=56;i++){
   const t=flareFrom+(1-flareFrom)*i/56,tt=Math.max(0,t),envelope=Math.sin(Math.PI*tt)**2;
   const lean=Math.max(0,1-tt/.55),center=x+2.2*oakMaturity*envelope*Math.sin(tt*Math.PI*6)+baseShift*lean*lean*(3-2*lean);
@@ -1727,7 +1734,7 @@ const breezeSprings=new Map();let breezePointer=null,breezeLast=0,oakGrowing=fal
 function motionPoint(id){return previous[id]||positions[id]}
 function applyBreezeMatrix(m,p){return {x:m[0]*p.x+m[2]*p.y+m[4],y:m[1]*p.x+m[3]*p.y+m[5]}}
 function composeBreezeMatrices(a,b){return [a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]]}
-function beginOakGrowth(){captureLeafBudGrowth();youngSproutTransition++;oakMaturityFrom=oakMaturity;oakTrunkFrom=oakTrunkHeight;oakGrowing=true;breezePointer=null;breezeSprings.clear();for(const id of Object.keys(paths)){paths[id].removeAttribute('transform');limbBarkGroups.get(id)?.group.removeAttribute('transform');els[id].style.translate='0px 0px'}}
+function beginOakGrowth(){oakBaseShiftFrom=oakBaseShift;captureLeafBudGrowth();youngSproutTransition++;oakMaturityFrom=oakMaturity;oakTrunkFrom=oakTrunkHeight;oakGrowing=true;breezePointer=null;breezeSprings.clear();for(const id of Object.keys(paths)){paths[id].removeAttribute('transform');limbBarkGroups.get(id)?.group.removeAttribute('transform');els[id].style.translate='0px 0px'}}
 function finishOakGrowth(){oakGrowing=false;breezeLast=0}
 $('world').addEventListener('pointermove',event=>{if(event.pointerType==='touch'){breezePointer=null;return}const world=$('world'),r=world.getBoundingClientRect(),scale=r.width/world.clientWidth||1;breezePointer={x:(event.clientX-r.left)/scale,y:(event.clientY-r.top)/scale}});
 $('world').addEventListener('pointerleave',()=>{breezePointer=null});window.addEventListener('blur',()=>{breezePointer=null});
