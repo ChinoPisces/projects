@@ -633,7 +633,7 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .leaves-off .deep-tip-sprout{display:none}
 
 /* Photographic desktop stays behind the book throughout the intro. */
-#intro.book-intro .book-desk-backdrop{position:absolute;inset:0;z-index:-1;pointer-events:none;background-color:#754a2c;background-image:linear-gradient(#1c100c32,#1c100c32),url("organic-branding-assets/desk-wood.jpg")!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important}
+#intro.book-intro .book-desk-backdrop{position:absolute;inset:0;z-index:-1;pointer-events:none;background-color:#754a2c;background-image:linear-gradient(#1c100c32,#1c100c32),url("organic-branding-assets/desk-wood.webp")!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important}
 #environment>.tree-life-label{text-align:center;align-self:stretch}
 #environment>button{justify-content:center;text-align:center;gap:0}
 #environment>button>.toggle-state{display:none}
@@ -1719,9 +1719,14 @@ function beginOakGrowth(){captureLeafBudGrowth();youngSproutTransition++;oakMatu
 function finishOakGrowth(){oakGrowing=false;breezeLast=0}
 $('world').addEventListener('pointermove',event=>{if(event.pointerType==='touch'){breezePointer=null;return}const world=$('world'),r=world.getBoundingClientRect(),scale=r.width/world.clientWidth||1;breezePointer={x:(event.clientX-r.left)/scale,y:(event.clientY-r.top)/scale}});
 $('world').addEventListener('pointerleave',()=>{breezePointer=null});window.addEventListener('blur',()=>{breezePointer=null});
+// The idle sway moves branch tips by a fraction of a pixel per frame, so it only redraws ~12 times a second;
+// it returns to every frame while the pointer is pushing the branches or they are still settling.
+let breezeLively=0,breezeSettling=false;
 function oakBreezeFrame(now){
  if(oakGrowing||!started){requestAnimationFrame(oakBreezeFrame);return}
- const dt=Math.min(.033,Math.max(.001,(now-(breezeLast||now-16))/1000));breezeLast=now;
+ const lively=breezePointer||breezeSettling;
+ if(!lively&&breezeLast&&now-breezeLast<80){requestAnimationFrame(oakBreezeFrame);return}
+ const dt=Math.min(.09,Math.max(.001,(now-(breezeLast||now-16))/1000));breezeLast=now;breezeSettling=false;
  const pivot=motionPoint('seed');if(!pivot){requestAnimationFrame(oakBreezeFrame);return}
  const identity=[1,0,0,1,0,0],matrices={seed:identity};
  const ids=Object.keys(paths).filter(id=>!roots.includes(id)&&!roots.includes(data[id].parent)).sort((a,b)=>depth(a)-depth(b));
@@ -1737,7 +1742,11 @@ function oakBreezeFrame(now){
    for(let i=2;i<=12;i++){const t=i/12,u=1-t,rest=gnarledBranchPoint(a,b,id,t,g),p=rest,distance=Math.hypot(p.x-breezePointer.x,p.y-breezePointer.y);if(!nearest||distance<nearest.distance)nearest={...p,distance}}
    if(nearest&&nearest.distance<150){const joint=a,rx=nearest.x-joint.x,ry=nearest.y-joint.y,fx=nearest.x-breezePointer.x,fy=nearest.y-breezePointer.y,side=Math.sign(rx*fy-ry*fx)||1;target+=side*Math.pow(1-nearest.distance/150,1.5)*(d===1?.65:1.6)}
   }
-  if(reduced.matches){spring.x=spring.v=0}else{spring.v+=((target-spring.x)*22-spring.v*10)*dt;spring.x+=spring.v*dt}
+  if(reduced.matches){spring.x=spring.v=0}else{
+   // Integrate in small steps so a slower redraw rate never changes the motion itself.
+   const steps=Math.ceil(dt/.016),h=dt/steps;for(let k=0;k<steps;k++){spring.v+=((target-spring.x)*22-spring.v*10)*h;spring.x+=spring.v*h}
+   if(Math.abs(spring.v)>.6||Math.abs(target-spring.x)>.25)breezeSettling=true;
+  }
   const angle=spring.x*Math.PI/180,c=Math.cos(angle),sn=Math.sin(angle);
   const joint=main.includes(id)?woodGeometry(a,b,id).a:a;
   const rotation=[c,sn,-sn,c,joint.x-c*joint.x+sn*joint.y,joint.y-sn*joint.x-c*joint.y];
@@ -2627,7 +2636,10 @@ const ACORN_GLOW_SRC='organic-branding-assets/acorn-glow.mp4';
 const ACORN_GLOW_FRAME=384,ACORN_GLOW_BODY=359/512; // the acorn's height as a share of the video frame
 const acornGlowVideo=document.createElement('video');
 acornGlowVideo.muted=true;acornGlowVideo.defaultMuted=true;acornGlowVideo.playsInline=true;acornGlowVideo.preload='auto';
-acornGlowVideo.disablePictureInPicture=true;acornGlowVideo.src=ACORN_GLOW_SRC;
+acornGlowVideo.disablePictureInPicture=true;
+// The glow is only needed after the click, so fetch it once the desk has finished loading (or as soon as the book is approached).
+const loadAcornGlow=()=>{if(!acornGlowVideo.getAttribute('src')){acornGlowVideo.src=ACORN_GLOW_SRC;acornGlowVideo.load()}};
+if(document.readyState==='complete')setTimeout(loadAcornGlow,600);else addEventListener('load',()=>setTimeout(loadAcornGlow,600),{once:true});
 const acornGlowCanvas=document.createElement('canvas');acornGlowCanvas.className='book-preview-glow';acornGlowCanvas.setAttribute('aria-hidden','true');
 acornGlowCanvas.width=acornGlowCanvas.height=ACORN_GLOW_FRAME;acornGlowCanvas.hidden=true;
 const acornGlowContext=acornGlowCanvas.getContext('2d');
@@ -2871,7 +2883,8 @@ const SPROUTS_DURATION=3.042,SPROUTS_END=3.041,SPROUTS_SPEED=2; // plays the 3s 
 const bookSprouts=document.createElement('div');bookSprouts.className='book-cover-sprouts';bookSprouts.setAttribute('aria-hidden','true');
 bookSprouts.innerHTML='<svg viewBox="0 0 1135 1700" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg"></svg>';
 // The sprouts' animation is a large drawing, so it loads from its own file after the page is up.
-fetch(SPROUTS_SRC).then(r=>r.ok?r.text():'').then(text=>{const inner=text.replace(/^[\s\S]*?<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'');if(inner){sproutsSvg.innerHTML=inner;setSproutsTime(sproutsTime)}}).catch(()=>{});
+const whenLoaded=fn=>document.readyState==='complete'?fn():addEventListener('load',fn,{once:true});
+whenLoaded(()=>fetch(SPROUTS_SRC).then(r=>r.ok?r.text():'').then(text=>{const inner=text.replace(/^[\s\S]*?<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'');if(inner){sproutsSvg.innerHTML=inner;setSproutsTime(sproutsTime)}}).catch(()=>{}));
 bookCover.append(bookSprouts);
 const sproutsSvg=bookSprouts.firstElementChild;
 let sproutsTime=0,sproutsTarget=0,sproutsFrame=0,sproutsLast=0;
@@ -2898,7 +2911,7 @@ function clearSproutsZone(){
  if(need>base)bookCover.style.paddingBottom=need+'px';
 }
 new ResizeObserver(clearSproutsZone).observe(bookCover);clearSproutsZone();
-introBook.addEventListener('pointerenter',()=>playSprouts(true));
+introBook.addEventListener('pointerenter',()=>{loadAcornGlow();playSprouts(true)});
 introBook.addEventListener('pointerleave',()=>{if(!introBook.classList.contains('book-open'))playSprouts(false)});
 bookCover.addEventListener('focus',()=>playSprouts(true));
 bookCover.addEventListener('blur',()=>{if(!introBook.classList.contains('book-open'))playSprouts(false)});
