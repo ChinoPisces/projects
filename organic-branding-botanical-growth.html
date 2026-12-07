@@ -433,7 +433,7 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 #intro.book-intro .book-page-preview{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;isolation:isolate}
 #intro.book-intro .book-page-preview > .world{position:absolute;left:0;top:0;min-width:0!important;min-height:0!important;transform-origin:0 0}
 .book-preview-acorn{position:absolute;z-index:9;transform:translate(-50%,-50%);pointer-events:none}
-.book-preview-note{position:absolute;z-index:9;width:min(370px,73%);margin:0;transform:translateX(-50%);text-align:center;text-wrap:balance;color:#514437;font:17px/1.45 'DM Sans',sans-serif;pointer-events:none}
+.book-preview-note{position:absolute;z-index:9;width:min(300px,73%);margin:0;transform:translateX(-50%);text-align:center;text-wrap:balance;color:#514437;font:14px/1.5 'Playfair Display',Georgia,serif;pointer-events:none}
 /* Tight contact at the page edges, with softer shadow away from the desk. */
 #intro.book-intro .book-page-right{box-shadow:inset 22px 0 28px -26px #634f38,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,0 2px 4px #21120866,8px 12px 17px -4px #21120866,16px 28px 40px -12px #1d100a66}
 #intro.book-intro .book-cover{box-shadow:inset 16px 0 24px -18px #6f593a,4px 4px 0 -1px #e5d8b9,7px 7px 0 -2px #c8b68f,1px 3px 5px #2112082b}
@@ -513,9 +513,9 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 
 #intro .book-cover .intro-title{margin:0;width:100%;line-height:1}
 #intro .book-cover .intro-title .handwritten-title{width:240px;max-width:100%;height:auto;margin:auto}
-#intro .book-cover .intro-sub{font-size:14px;line-height:1.55;max-width:290px;margin:0;text-align:center}
+#intro .book-cover .intro-sub{font-family:'Playfair Display',Georgia,serif;font-size:14px;line-height:1.55;max-width:290px;margin:0;text-align:center}
 #intro .book-cover .intro-seed,#intro .book-cover .intro-seed-placeholder{flex:none;width:64px;height:76px;margin:0;animation:none}
-.book-open-label{font:12px 'DM Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#776343;border-bottom:1px solid #9b855666;padding:8px 0}
+.book-open-label{font:12px 'Playfair Display',Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#776343;border-bottom:1px solid #9b855666;padding:8px 0}
 #intro.book-intro>#startBtn{display:none}
 #scene.book-revealing{transform-origin:0 0;pointer-events:none;will-change:transform}
 @media (max-width:1439px),(max-height:849px){
@@ -2333,14 +2333,16 @@ for(const def of bookPreviewAcorn.querySelectorAll('[id]')){
 const bookPreviewNote=document.createElement('p');
 bookPreviewNote.className='book-preview-note';
 bookPreviewNote.textContent='For this presentation, we’ll use the acorn to represent an organization’s logo.';
-bookPreviewWorld.append(bookPreviewAcorn,bookPreviewNote);
+bookPagePreview.append(bookPreviewAcorn,bookPreviewNote);
 function positionBookAcorn(){
- const seed=positions.seed,button=els.seed.querySelector('button');
- if(!seed)return;
- const width=button.offsetWidth||46,height=button.offsetHeight||46;
- const y=seed.y-bookPreviewWorld.offsetHeight*.27;
- Object.assign(bookPreviewAcorn.style,{left:seed.x+'px',top:y+'px',width:width+'px',height:height+'px'});
- Object.assign(bookPreviewNote.style,{left:seed.x+'px',top:(y+height/2+12)+'px'});
+ const flower=coverFlowerLaunchRect(),page=bookPagePreview.getBoundingClientRect();
+ if(!page.width||!page.height)return;
+ const scale=page.width/bookPagePreview.offsetWidth;
+ const x=(flower.left+flower.width/2-page.left)/scale;
+ const y=(flower.top+flower.height/2-page.top)/scale;
+ const width=flower.width/scale,height=flower.height/scale;
+ Object.assign(bookPreviewAcorn.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
+ Object.assign(bookPreviewNote.style,{left:x+'px',top:(y+height/2+12)+'px'});
 }
 let bookWindowFrame=0;
 function clearBookWindow(){
@@ -2361,7 +2363,6 @@ function measureBookBackground(){
  if(!wasActive)scene.classList.remove('active');
  bookPreviewWorld.style.setProperty('background',background,'important');
  Object.assign(bookPreviewWorld.style,{width:width+'px',height:height+'px'});
- positionBookAcorn();
  return {width,height,worldRect};
 }
 function fitBookBackground(){
@@ -2396,7 +2397,6 @@ function followBookBackground(page,camera,zoomDuration){
   const x=(w-width*scale)/2+(worldCenterX-pageCenterX)*t/zoom;
   const y=(h-height*scale)/2+(worldCenterY-pageCenterY)*t/zoom;
   bookPreviewWorld.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
-  positionBookAcorn();
   bookWindowFrame=requestAnimationFrame(frame);
  }
  frame();
@@ -2801,6 +2801,7 @@ function alignCoverFlower(){
  const scale=Math.max(1,(base.bottom-(seed.top+seed.height/2))/(image.offsetHeight*(1-flowerY)));
  const shift=seed.left+seed.width/2-(base.left+base.width/2)-(flowerX-.5)*image.offsetWidth*scale;
  image.style.setProperty('--title-flower-scale',String(scale));image.style.setProperty('--title-flower-shift',shift+'px');
+ positionBookAcorn();
 }
 function coverFlowerLaunchRect(){
  const seed=originalSeed.getBoundingClientRect(),image=bookTitle.querySelector('.handwritten-title');
