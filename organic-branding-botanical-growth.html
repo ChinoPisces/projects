@@ -2585,8 +2585,8 @@ function showInkApp(index){
  inkMarkViewport.setAttribute('viewBox',viewBox);
  inkMarkPath.setAttribute('d',outline);
  inkMarkPath.setAttribute('fill',color);
- inkAppButton.title=name+' · Show next app';
- inkAppButton.setAttribute('aria-label',name+' · Show next project app');
+ inkAppButton.title=name;
+ inkAppButton.setAttribute('aria-label',name);
 }
 function advanceInkApp(){
  if(inkAppAnimating||bookCover.disabled||bookIntro.classList.contains('gone'))return;
@@ -2617,7 +2617,6 @@ function advanceInkApp(){
   scheduleInkApp();
  });
 }
-inkAppButton.title='Show project apps';
 inkAppButton.setAttribute('aria-label','Show project apps');
 inkAppButton.addEventListener('click',advanceInkApp);
 scheduleInkApp(650);
