@@ -2763,7 +2763,18 @@ bookCurl.innerHTML=`
   <filter id="book-curl-soft-shadow" x="-60%" y="-60%" width="220%" height="220%">
    <feGaussianBlur stdDeviation="7"/>
   </filter>
+  <filter id="book-curl-far-shadow" x="-80%" y="-80%" width="260%" height="260%">
+   <feGaussianBlur stdDeviation="16"/>
+  </filter>
+  <linearGradient id="book-curl-crease-grad" gradientUnits="userSpaceOnUse">
+   <stop offset="0" stop-color="#2a170c" stop-opacity=".55"/>
+   <stop offset=".18" stop-color="#2a170c" stop-opacity=".26"/>
+   <stop offset=".55" stop-color="#2a170c" stop-opacity=".07"/>
+   <stop offset="1" stop-color="#2a170c" stop-opacity="0"/>
+  </linearGradient>
  </defs>
+ <path class="book-curl-crease-shade" fill="url(#book-curl-crease-grad)"/>
+ <path class="book-curl-shadow-far" fill="#2a170c" filter="url(#book-curl-far-shadow)"/>
  <path class="book-curl-shadow" fill="#3a2315" filter="url(#book-curl-soft-shadow)"/>
  <g class="book-curl-surface"></g>
 `;
@@ -2806,6 +2817,8 @@ bookCover.setAttribute('aria-description','Drag the lower-right corner left to o
 const curlSurface=bookCurl.querySelector('.book-curl-surface');
 const curlCastShadow=bookCurl.querySelector('.book-curl-shadow');
 const curlShadowBlur=bookCurl.querySelector('#book-curl-soft-shadow feGaussianBlur');
+const curlCreaseShade=bookCurl.querySelector('.book-curl-crease-shade'),curlCreaseGrad=bookCurl.querySelector('#book-curl-crease-grad');
+const curlFarShadow=bookCurl.querySelector('.book-curl-shadow-far'),curlFarBlur=bookCurl.querySelector('#book-curl-far-shadow feGaussianBlur');
 const bookCurlDefs=bookCurl.querySelector('defs');
 const coverInk=document.createElementNS(NS,'image');
 coverInk.id='book-curl-cover-ink';
@@ -2992,7 +3005,8 @@ function drawPageCurl({w,h},x,y){
   const offset=tipProjection*u+bend-d;
   const height=Math.min(24,extent*.23)*(1-Math.exp(-((u/.20)**2)))*(1-.65*u)*(1-.48*turn)*lift;
   const across=((p.x-mx)*-ny+(p.y-my)*nx)*height/2200*(1-u);
-  return {x:p.x+nx*offset-ny*across+(shadow?height*.42:0),y:p.y+ny*offset+nx*across+(shadow?height*.68:0)};
+  const k=shadow===true?1:(+shadow||0);
+  return {x:p.x+nx*offset-ny*across+height*.42*k,y:p.y+ny*offset+nx*across+height*.68*k};
  }
  function paperTone(u){
   const blend=u*u*(3-2*u);
@@ -3013,10 +3027,21 @@ function drawPageCurl({w,h},x,y){
   }
   return outline.length?'M'+outline.join('L')+'Z':'';
  }
- curlCastShadow.setAttribute('d',stripPath(flap,true));
- const shadowStrength=Math.min(.36,length/w*.96);
+ // Two shadows, lit from the upper left: a tight one hugging the lifted edge, and a broad soft one
+ // thrown further down and to the right, as the raised paper blocks more of the light.
+ curlCastShadow.setAttribute('d',stripPath(flap,1));
+ const shadowStrength=Math.min(.46,length/w*1.2);
  curlCastShadow.setAttribute('opacity',String(shadowStrength*lift**1.5));
- curlShadowBlur.setAttribute('stdDeviation',String(6+8*(1-lift)));
+ curlShadowBlur.setAttribute('stdDeviation',String(4+6*(1-lift)));
+ // The page the flap has uncovered sits in the flap's shade: darkest along the fold, fading toward the corner.
+ curlCreaseShade.setAttribute('d',flap.length>=3?'M'+flap.map(p=>p.x.toFixed(2)+','+p.y.toFixed(2)).join('L')+'Z':'');
+ const shadeReach=Math.max(30,Math.min(extent,w*.6));
+ curlCreaseGrad.setAttribute('x1',mx.toFixed(2));curlCreaseGrad.setAttribute('y1',my.toFixed(2));
+ curlCreaseGrad.setAttribute('x2',(mx+nx*shadeReach).toFixed(2));curlCreaseGrad.setAttribute('y2',(my+ny*shadeReach).toFixed(2));
+ curlCreaseShade.setAttribute('opacity',String(Math.min(1,.45+length/w)*lift));
+ curlFarShadow.setAttribute('d',stripPath(flap,3.2));
+ curlFarShadow.setAttribute('opacity',String(Math.min(.32,length/w*.9)*lift**1.5));
+ curlFarBlur.setAttribute('stdDeviation',String(12+10*(1-lift)));
  const reverseStrips=[];
  for(let i=0;i<curlBands.length;i++){
   const low=extent*i/curlBands.length,high=extent*(i+1)/curlBands.length;
