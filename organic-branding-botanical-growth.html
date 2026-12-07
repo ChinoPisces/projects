@@ -485,8 +485,10 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .desk-specimen-seeds{
  left:calc(var(--flame-x) + var(--specimen-width) * .35);
  top:calc(var(--specimen-top) + var(--specimen-width) * 1.74);
- width:calc(var(--specimen-width) * .67);aspect-ratio:260/166;transform:translateX(-50%) rotate(-7deg) scale(1.25);
- filter:drop-shadow(1px 2px 1px #1d0e08b0) drop-shadow(4px 5px 4px #24130865)
+ width:calc(var(--specimen-width) * .67);aspect-ratio:260/166;transform:translateX(-50%) translateY(20%) rotate(-7deg) scale(1.45);
+ /* Lit by the candle up and to the left: a tight contact shadow where each fruit rests on the wood,
+    a soft cast shadow falling down and to the right, and a faint wide ambient falloff. */
+ filter:drop-shadow(0 1px 1.5px #050201e6) drop-shadow(5px 8px 4px #070301b0) drop-shadow(11px 16px 11px #0a04027a)
 }
 .desk-specimen-seeds img{position:absolute;inset:0;width:100%;height:auto;user-select:none}
 .desk-specimen-acorn{clip-path:inset(0 57% 0 0)}
