@@ -484,11 +484,18 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  translate:-50% -50%;scale:1;transition:scale .24s ease,opacity 0s linear .24s;
 }
 #scene .plate-heading .title-artwork:is(:hover,:focus-visible)::after{scale:2.5;opacity:1;transition-delay:0s}
+/* A left-pointing triangle appears inside the grown dot: this returns to the story. */
+#scene .plate-heading .title-artwork::before{
+ content:'';position:absolute;z-index:1;left:76.8%;top:45.76%;width:2.6%;aspect-ratio:.87;
+ background:#f3ead6;clip-path:polygon(0 50%,100% 0,100% 100%);pointer-events:none;
+ translate:-50% -50%;opacity:0;scale:.4;transition:opacity .12s ease,scale .12s ease;
+}
+#scene .plate-heading .title-artwork:is(:hover,:focus-visible)::before{opacity:1;scale:1;transition:opacity .18s ease .1s,scale .22s ease .08s}
 @media(min-width:1440px) and (min-height:850px){
- #scene .plate-heading .title-artwork::after{top:30.76%}
+ #scene .plate-heading .title-artwork::after,#scene .plate-heading .title-artwork::before{top:30.76%}
 }
 @media(prefers-reduced-motion:reduce){
- #scene .plate-heading .title-artwork::after{transition:none}
+ #scene .plate-heading .title-artwork::after,#scene .plate-heading .title-artwork::before{transition:none}
 }
 #intro.book-intro .book-page-preview > .world::before{inset:var(--backdrop-margin,0px)}
 #intro.book-intro .book-page-preview > .world{position:absolute;left:0;top:0;min-width:0!important;min-height:0!important;transform-origin:0 0}
