@@ -571,12 +571,6 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 }
 .desk-specimen-back strong{font-size:1.42em;line-height:1.05}
 .desk-specimen-back em{font-size:.97em}
-.desk-specimen-mark{
- position:absolute;right:10%;bottom:4%;z-index:2;display:grid;place-items:center;
- width:19px;height:19px;border-radius:50%;background:#f2dfb9;color:#543922;
- font:14px/1 Georgia,serif;box-shadow:0 1px 3px #25140777;pointer-events:none;
-}
-.desk-specimen-card[aria-expanded="true"] .desk-specimen-mark{background:#dac296}
 @media(min-width:541px) and (max-width:1150px){
  .desk-specimen-card{--specimen-enlarge:.26}
 }
@@ -2491,8 +2485,7 @@ function makeDeskSpecimen(kind,name,botanicalName,fact){
  const species=document.createElement('em');species.textContent=botanicalName;
  const description=document.createElement('span');description.textContent=fact;
  back.append(title,species,description);
- const mark=document.createElement('span');mark.className='desk-specimen-mark';mark.textContent='↻';mark.setAttribute('aria-hidden','true');
- turn.append(front,back);card.append(turn,mark);
+ turn.append(front,back);card.append(turn);
  card.addEventListener('click',()=>{
   const open=card.getAttribute('aria-expanded')==='false';
   card.setAttribute('aria-expanded',String(open));
