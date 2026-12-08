@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="image" href="organic-branding-assets/desk-wood.webp" fetchpriority="high"><link rel="preload" as="image" href="organic-branding-assets/cover-frame.webp" fetchpriority="high"><link rel="preload" as="image" href="organic-branding-assets/title-artwork.webp" fetchpriority="high"><link rel="preload" as="image" href="organic-branding-assets/desk-inkwell.webp" fetchpriority="low"><link rel="preload" as="image" href="organic-branding-assets/desk-oak-card.webp" fetchpriority="low"><link rel="preload" as="image" href="organic-branding-assets/desk-lychee-card.webp" fetchpriority="low"><link rel="preload" as="image" href="organic-branding-assets/desk-quill.webp" fetchpriority="low"><link rel="preload" as="image" href="organic-branding-assets/desk-acorn-lychee.webp" fetchpriority="low"><title>Visual Guide to Organic Branding</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="image" href="organic-branding-assets/desk-wood.webp" fetchpriority="high"><link rel="preload" as="image" href="organic-branding-assets/cover-frame.webp" fetchpriority="high"><link rel="preload" as="image" href="organic-branding-assets/title-artwork.webp" fetchpriority="high"><link rel="preload" as="image" href="organic-branding-assets/desk-inkwell.webp" fetchpriority="low"><link rel="preload" as="image" href="organic-branding-assets/desk-oak-card.webp" fetchpriority="low"><link rel="preload" as="image" href="organic-branding-assets/desk-lychee-card.webp" fetchpriority="low"><link rel="preload" as="image" href="organic-branding-assets/desk-quill.webp" fetchpriority="low"><link rel="preload" as="image" href="organic-branding-assets/desk-acorn.webp" fetchpriority="low"><link rel="preload" as="image" href="organic-branding-assets/desk-lychee-fruit.webp" fetchpriority="low"><title>Visual Guide to Organic Branding</title><style>
 html{background:#000}
 #desk-load-curtain{position:fixed;inset:0;z-index:2147483647;background:#000;opacity:1;visibility:visible;animation:desk-curtain-fallback .9s ease 9s forwards}
 #desk-load-curtain.revealed{opacity:0;visibility:hidden;animation:none;transition:opacity .9s ease,visibility 0s linear .9s}
@@ -658,9 +658,9 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
     a soft cast shadow falling down and to the right, and a faint wide ambient falloff. */
  filter:drop-shadow(0 1px 1.5px #050201b8) drop-shadow(5px 8px 4px #07030178) drop-shadow(11px 16px 11px #0a040250)
 }
-.desk-specimen-seeds img{position:absolute;inset:0;width:100%;height:auto;user-select:none}
-.desk-specimen-acorn{clip-path:inset(0 57% 0 0)}
-.desk-specimen-fruit{clip-path:inset(0 0 0 43%);transform-origin:70% 10%;transform:translateX(9%) translateY(4%) scale(1.27)}
+.desk-specimen-seeds img{position:absolute;top:0;height:100%;user-select:none}
+.desk-specimen-acorn{left:0;width:43.08%}
+.desk-specimen-fruit{left:43.08%;width:56.92%;transform-origin:47.3% 10%;transform:translateX(15.81%) translateY(4%) scale(1.27)}
 .desk-specimen-acorn,.desk-specimen-fruit{pointer-events:auto}
 @media(max-width:800px){.desk-specimen-lychee,.desk-specimen-seeds{display:none}}
 @media(max-width:540px){.desk-specimen{display:none}}
@@ -2610,16 +2610,17 @@ const deskSeeds=document.createElement('div');
 deskSeeds.className='desk-specimen desk-specimen-seeds';
 const deskAcorn=document.createElement('img');
 deskAcorn.className='desk-specimen-acorn';deskAcorn.alt='';deskAcorn.draggable=false;
-deskAcorn.src='organic-branding-assets/desk-acorn-lychee.webp';
+deskAcorn.src='organic-branding-assets/desk-acorn.webp';
+// Each fruit has its own cropped image: Safari mis-draws a clipped, scaled copy of a shared one.
 const deskLycheeFruit=deskAcorn.cloneNode();
-deskLycheeFruit.className='desk-specimen-fruit';
+deskLycheeFruit.className='desk-specimen-fruit';deskLycheeFruit.src='organic-branding-assets/desk-lychee-fruit.webp';
 deskSeeds.append(deskAcorn,deskLycheeFruit);
 // A light nudge on rollover: each fruit is pushed away from where the pointer comes in, then settles.
-// The lychee rolls with the push; the acorn rocks on its belly. Points are fractions of the shared image.
+// The lychee rolls with the push; the acorn rocks on its belly. Points are fractions of each fruit's image.
 {
  const fruits=[
-  {el:deskAcorn,centre:[.22,.9],roll:0,rock:5,push:1.6},
-  {el:deskLycheeFruit,centre:[.71,.51],roll:1,rock:0,push:2.2,radius:.27}
+  {el:deskAcorn,centre:[.511,.9],roll:0,rock:5,push:1.6},
+  {el:deskLycheeFruit,centre:[.491,.51],roll:1,rock:0,push:2.2,radius:.474}
  ];
  const tilt=7*Math.PI/180;
  const nudge=(fruit,event)=>{
@@ -2631,11 +2632,12 @@ deskSeeds.append(deskAcorn,deskLycheeFruit);
   const lx=dx*Math.cos(tilt)+dy*Math.sin(tilt),ly=-dx*Math.sin(tilt)+dy*Math.cos(tilt);
   const origin=getComputedStyle(fruit.el).transformOrigin.split(' ').map(parseFloat);
   const cx=fruit.centre[0]*w-origin[0],cy=fruit.centre[1]*h-origin[1];
+  const rest=getComputedStyle(fruit.el).transform,base=rest==='none'?'':rest+' ';
   const frame=k=>{const tx=lx*fruit.push*k,ty=ly*fruit.push*k*.6;
    const angle=fruit.roll?tx/(fruit.radius*w)*180/Math.PI:fruit.rock*Math.sign(lx||1)*k;
-   return {transform:`translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) translate(${cx}px,${cy}px) rotate(${angle.toFixed(2)}deg) translate(${-cx}px,${-cy}px)`}};
+   return {transform:base+`translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) translate(${cx}px,${cy}px) rotate(${angle.toFixed(2)}deg) translate(${-cx}px,${-cy}px)`}};
   const a=fruit.el.animate([0,1,-.38,.14,-.04,0].map((k,i)=>({...frame(k),offset:[0,.18,.46,.7,.86,1][i]})),
-   {duration:1000,easing:'cubic-bezier(.3,.7,.4,1)',composite:'add'});
+   {duration:1000,easing:'cubic-bezier(.3,.7,.4,1)'});
   a.id='nudge';
  };
  for(const fruit of fruits){
