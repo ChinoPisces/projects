@@ -504,27 +504,24 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  mask:radial-gradient(1.66% 1.42% at 23.65% 45.76%,#0000 96%,#000 100%)}
 .plate-ring-toggle{position:absolute;z-index:3;left:var(--ring-x,0);top:var(--ring-y,0);width:max(26px,calc(var(--ring,10px) * 2.6));aspect-ratio:1;
  translate:-50% -50%;margin:0;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
-/* At rest it is the artwork's hollow ring; on rollover it grows into a solid dot with a left arrow, like the dot on the right. */
+/* At rest it is the artwork's hollow ring; on rollover it grows into a solid dot, and INFO appears over the flourish's arrowhead. */
 .plate-ring-toggle::before{content:'';position:absolute;left:50%;top:50%;width:var(--ring,10px);aspect-ratio:1;translate:-50% -50%;box-sizing:border-box;
  border-radius:50%;border:calc(var(--ring,10px) * .185) solid #000;background:#0000;
  transition:scale .24s cubic-bezier(.3,.6,.3,1),background-color .16s ease}
-.plate-ring-toggle::after{content:'';position:absolute;left:calc(50% - var(--ring,10px) * .075);top:50%;width:calc(var(--ring,10px) * .81);aspect-ratio:.87;
- translate:-50% -50%;background:#f3ead6;clip-path:polygon(0 50%,100% 0,100% 100%);opacity:0;scale:.4;transition:opacity .12s ease,scale .12s ease}
-.plate-ring-toggle-label{position:absolute;left:50%;bottom:calc(50% + var(--ring,10px) * 1.25 + 3px);translate:-50% 3px;
+.plate-ring-toggle-label{position:absolute;left:calc(50% + var(--ring,10px) * 4.8);bottom:calc(50% + var(--ring,10px) * .55 + 3px);translate:-50% 3px;
  font:600 max(8px,calc(var(--ring,10px) * 1.05))/1 "DM Sans",system-ui,sans-serif;letter-spacing:.16em;padding-left:.16em;color:#000;
  white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .14s ease,translate .2s ease}
 .plate-ring-toggle:is(:hover,:focus-visible)::before{scale:2.5;background-color:#000}
-.plate-ring-toggle:is(:hover,:focus-visible)::after{opacity:1;scale:1;transition:opacity .18s ease .1s,scale .22s ease .08s}
 .plate-ring-toggle:is(:hover,:focus-visible) .plate-ring-toggle-label{opacity:1;translate:-50% 0;transition:opacity .2s ease .06s,translate .24s ease .06s}
 .plate-ring-toggle:focus-visible{outline:none}
-.mobile-header .plate-ring-toggle-label{background:#f4efdf;padding:2px 3px 1px calc(3px + .16em);border-radius:3px;bottom:calc(50% + var(--ring,10px) * 1.25 + 1px)}
+.mobile-header .plate-ring-toggle-label{background:#f4efdf;padding:2px 3px 1px calc(3px + .16em);border-radius:3px;bottom:calc(50% + var(--ring,10px) * .55 + 1px)}
 .plate-ring-toggle[aria-expanded="true"]::before{background-color:#000}
 .plate-heading .plate-description{overflow:hidden}
 .plate-description .plate-description-slide{display:block;translate:-102% 0;visibility:hidden;
  transition:translate .55s cubic-bezier(.5,0,.75,0),visibility 0s linear .55s}
 .plate-heading.description-open .plate-description-slide{translate:0 0;visibility:visible;transition:translate .8s cubic-bezier(.2,.75,.25,1),visibility 0s}
 .mobile-about .plate-description-slide{translate:none!important;visibility:visible!important}
-@media(prefers-reduced-motion:reduce){.plate-ring-toggle::before,.plate-ring-toggle::after,.plate-ring-toggle-label,.plate-description .plate-description-slide{transition:none}}
+@media(prefers-reduced-motion:reduce){.plate-ring-toggle::before,.plate-ring-toggle-label,.plate-description .plate-description-slide{transition:none}}
 /* Panel headlines darken and grow a little while their panel is under the pointer. */
 #stages .label,.tree-life-label,.species-heading{transform-origin:50% 60%;transition:color .25s ease,scale .25s cubic-bezier(.3,.6,.3,1)}
 @media (hover:hover){
