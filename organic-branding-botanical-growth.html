@@ -625,6 +625,11 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .desk-candle{left:var(--candle-left);top:var(--candle-top);width:var(--candle-size);aspect-ratio:1;z-index:1;
  filter:drop-shadow(2px 5px 3px #2010067a) drop-shadow(10px 13px 12px #24130865)}
 .desk-candle video{width:100%;height:100%;display:block;clip-path:url(#desk-candle-outline)}
+.desk-candle-wind{
+ position:absolute;left:33%;top:32%;width:34%;height:22%;pointer-events:none;
+ mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent);
+}
+.desk-candle-flame-zone{position:absolute;left:40%;top:35%;width:17%;height:17%;pointer-events:auto}
 .desk-candle-glow,.desk-candle-light{inset:0;animation:desk-candle-flicker 3.37s linear infinite}
 .desk-candle-glow{z-index:0;mix-blend-mode:screen;
  background:radial-gradient(ellipse clamp(130px,21vw,360px) clamp(135px,27vh,260px) at var(--flame-x) var(--flame-y),#ffae5631,#f9892920 36%,transparent 76%)}
@@ -646,13 +651,34 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 #intro.book-intro .desk-inkwell{position:absolute;right:4vw;bottom:3vh;width:clamp(90px,17vw,240px);transform:scale(1.25);transform-origin:50% 47.1%;pointer-events:none;user-select:none;z-index:0;filter:drop-shadow(2px 3px 2px #2112087a) drop-shadow(7px 9px 8px #21120864)}
 /* Follow the glass outline so the desk supplies the shadow and its own texture. */
 #intro.book-intro .ink-app{
- position:absolute;left:50%;top:47.1%;transform:translate(-50%,-50%);
- width:18%;aspect-ratio:1;padding:0;border:0;border-radius:50%;overflow:hidden;
- display:grid;place-items:center;background:transparent;pointer-events:auto;cursor:pointer;
+ position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;pointer-events:auto;cursor:pointer;
+ clip-path:polygon(36.8% 15.2%,62.8% 15.2%,80.7% 33.8%,80.7% 59.9%,62.5% 79%,37% 79%,19% 60%,19% 33.6%);
 }
-#intro.book-intro .ink-app:focus-visible{outline:2px solid #efdcb1;outline-offset:-2px}
-.ink-app > svg,.ink-app > canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-@media(max-width:540px){#intro.book-intro .ink-app{display:none}}
+.ink-surface{
+ position:absolute;left:50%;top:47.1%;transform:translate(-50%,-50%);width:18%;aspect-ratio:1;
+ border-radius:50%;overflow:hidden;pointer-events:none;
+}
+#intro.book-intro .ink-app:focus-visible .ink-surface{outline:2px solid #efdcb1;outline-offset:-2px}
+.ink-surface > svg,.ink-surface > canvas{position:absolute;inset:0;width:100%;height:100%}
+.ink-ripple{
+ position:absolute;left:var(--ripple-x);top:var(--ripple-y);width:210%;aspect-ratio:1;
+ translate:-50% -50%;pointer-events:none;
+ animation:ink-ripple-spread 780ms cubic-bezier(.15,.65,.35,1) both;
+}
+.ink-ripple::before,.ink-ripple::after{
+ content:'';position:absolute;inset:0;border-radius:46% 54% 48% 52% / 54% 45% 55% 46%;
+ border:1px solid #f5ddae90;border-right-color:#f5ddae26;border-bottom-color:#170b08b3;
+ box-shadow:0 1px 2px #050202bd,inset 0 1px 2px #f7da9c56;
+}
+.ink-ripple::after{inset:14%;rotate:-18deg;opacity:.55}
+@keyframes ink-ripple-spread{
+ 0%{scale:.04;rotate:-14deg;opacity:0}
+ 13%{opacity:.95}
+ 100%{scale:1;rotate:9deg;opacity:0}
+}
+@keyframes ink-ripple-glint{0%,100%{opacity:0}30%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){.ink-ripple{scale:.42;animation:ink-ripple-glint 300ms ease both}}
+@media(max-width:540px){.ink-surface > svg,.ink-surface > canvas{display:none}}
 #intro.book-intro .desk-inkwell img{display:block;width:100%;height:auto;clip-path:polygon(36.8% 15.2%,62.8% 15.2%,80.7% 33.8%,80.7% 59.9%,62.5% 79%,37% 79%,19% 60%,19% 33.6%)}
 #intro.book-intro .desk-quill{
  position:absolute;
@@ -2548,6 +2574,45 @@ deskSpecimenGroup.className='desk-specimen-group';
 deskSpecimenGroup.append(deskSeeds,deskSpecimen,deskLycheeCard);
 bookIntro.append(deskSpecimenGroup,candleGlow,deskAmbient,candleLight,deskCandle);
 const candleReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const candleWind=document.createElement('canvas');
+candleWind.className='desk-candle-wind';candleWind.width=112;candleWind.height=72;candleWind.hidden=true;
+candleWind.setAttribute('aria-hidden','true');
+const candleFlameZone=document.createElement('span');
+candleFlameZone.className='desk-candle-flame-zone';candleFlameZone.setAttribute('aria-hidden','true');
+deskCandle.append(candleWind,candleFlameZone);
+const candleWindContext=candleWind.getContext('2d');
+let flameHovered=false,candleWindFrame=0,draftStrength=0,lastDraftTime=0;
+function animateCandleDraft(time){
+ candleWindFrame=0;
+ if(document.hidden||candleReducedMotion.matches||bookIntro.classList.contains('gone')){
+  candleWind.hidden=true;flameHovered=false;draftStrength=0;return;
+ }
+ const elapsed=lastDraftTime?Math.min(50,time-lastDraftTime):16;
+ lastDraftTime=time;
+ draftStrength+=((flameHovered?1:0)-draftStrength)*(1-Math.exp(-elapsed/95));
+ if(!flameHovered&&draftStrength<.015){candleWind.hidden=true;lastDraftTime=0;return;}
+ if(candleVideo.readyState>=2){
+  const {width,height}=candleWind,{videoWidth,videoHeight}=candleVideo;
+  const sourceX=videoWidth*.33,sourceY=videoHeight*.32;
+  const sourceWidth=videoWidth*.34,sourceRow=videoHeight*.22/height;
+  const gust=draftStrength*(16+5*Math.sin(time*.023)+3*Math.sin(time*.051));
+  const flameBase=height*.72;
+  // Move the flame above the wick, tapering the displacement back into the candle video.
+  for(let y=0;y<height;y+=2){
+   const weight=y<flameBase?Math.sin(Math.PI*y/flameBase):0;
+   const offset=gust*weight*(.8+.2*Math.sin(y*.14-time*.018));
+   candleWindContext.drawImage(candleVideo,sourceX-offset*sourceWidth/width,sourceY+y*sourceRow,sourceWidth,2*sourceRow,0,y,width,2);
+  }
+  candleWind.hidden=false;
+ }
+ candleWindFrame=requestAnimationFrame(animateCandleDraft);
+}
+candleFlameZone.addEventListener('pointerenter',event=>{
+ if(event.pointerType!=='mouse'||!candleWindContext||candleReducedMotion.matches)return;
+ flameHovered=true;
+ if(!candleWindFrame)candleWindFrame=requestAnimationFrame(animateCandleDraft);
+});
+candleFlameZone.addEventListener('pointerleave',()=>{flameHovered=false});
 function syncCandlePlayback(){
  if(document.hidden||candleReducedMotion.matches||bookIntro.classList.contains('gone'))candleVideo.pause();
  else candleVideo.play().catch(()=>{});
@@ -2603,11 +2668,12 @@ const inkApps=[
 const inkAppButton=document.createElement('button');
 inkAppButton.type='button';
 inkAppButton.className='ink-app';
-inkAppButton.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">
+inkAppButton.innerHTML=`<span class="ink-surface" aria-hidden="true"><svg viewBox="0 0 100 100">
  <svg x="18" y="18" width="64" height="64" overflow="visible"><path fill-rule="evenodd"/></svg>
-</svg>`;
+</svg></span>`;
 deskInkwellFrame.append(inkAppButton);
-const inkMark=inkAppButton.querySelector('svg');
+const inkSurface=inkAppButton.querySelector('.ink-surface');
+const inkMark=inkSurface.querySelector('svg');
 const inkMarkViewport=inkMark.querySelector('svg');
 const inkMarkPath=inkMarkViewport.querySelector('path');
 const inkSize=96;
@@ -2615,7 +2681,7 @@ const inkCanvasMorph=document.createElement('canvas');
 inkCanvasMorph.width=inkCanvasMorph.height=inkSize;
 inkCanvasMorph.hidden=true;
 inkCanvasMorph.setAttribute('aria-hidden','true');
-inkAppButton.append(inkCanvasMorph);
+inkSurface.append(inkCanvasMorph);
 const inkMorphContext=inkCanvasMorph.getContext('2d');
 const inkPixels=inkMorphContext?.createImageData(inkSize,inkSize);
 const inkFields=new Map();
@@ -2707,7 +2773,7 @@ let inkAppIndex=-1,inkAppAnimating=false,inkAppTimer;
 function scheduleInkApp(delay=3000){
  clearTimeout(inkAppTimer);
  inkAppTimer=setTimeout(()=>{
-  if(document.hidden||inkReducedMotion.matches||bookCover.disabled||bookIntro.classList.contains('gone')||!inkAppButton.getClientRects().length){
+  if(document.hidden||inkReducedMotion.matches||bookCover.disabled||bookIntro.classList.contains('gone')||!inkMark.getClientRects().length){
    scheduleInkApp();
    return;
   }
@@ -2753,7 +2819,18 @@ function advanceInkApp(){
  });
 }
 inkAppButton.setAttribute('aria-label','Show project apps');
-inkAppButton.addEventListener('click',advanceInkApp);
+inkAppButton.addEventListener('click',event=>{
+ const rect=inkSurface.getBoundingClientRect();
+ if(!rect.width)return;
+ const position=(offset,size)=>Math.max(20,Math.min(80,offset/size*100));
+ const ripple=document.createElement('span');
+ ripple.className='ink-ripple';
+ ripple.style.setProperty('--ripple-x',(event.detail?position(event.clientX-rect.left,rect.width):50)+'%');
+ ripple.style.setProperty('--ripple-y',(event.detail?position(event.clientY-rect.top,rect.height):50)+'%');
+ ripple.addEventListener('animationend',()=>ripple.remove(),{once:true});
+ inkSurface.append(ripple);
+ if(inkMark.getClientRects().length)advanceInkApp();
+});
 bookCover.append(originalSeed,bookTitle,bookCopy,bookOpenLabel);introBook.append(bookRight,bookCover);bookIntro.append(introBook);bookIntro.classList.add('book-intro');$('startBtn').hidden=true;
 let bookOpening=false,bookDropTimer=0,bookRevealTimer=0;
 const bookRevealAnimations=[];
