@@ -474,6 +474,16 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 #intro .intro-book:hover .book-open-label,#intro .book-cover:focus-visible .book-open-label{color:#3b2a17}
 #intro .intro-book:hover .book-open-label::after,#intro .book-cover:focus-visible .book-open-label::after{transform:scaleX(1)}
 @media (hover:none){#intro .book-cover .book-open-label{border-bottom-color:#9b855666!important}}
+/* The guide's title returns to the story book. A black circle rides on the pointer and grows over it. */
+#scene .plate-heading .title-artwork{pointer-events:auto!important;cursor:pointer;display:inline-block}
+#scene .plate-heading .title-artwork:focus-visible{outline:2px solid #5b4a33;outline-offset:6px;border-radius:6px}
+.back-cursor{position:fixed;left:0;top:0;z-index:2147483646;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#14100b;
+ display:grid;place-items:center;pointer-events:none;opacity:0;transform:translate(-100px,-100px) scale(.18);
+ transition:opacity .2s ease,scale .35s cubic-bezier(.3,1.4,.5,1);scale:.25;will-change:transform}
+.back-cursor svg{width:20px;height:20px;opacity:0;transition:opacity .25s ease .05s}
+.back-cursor.on{opacity:1;scale:1}
+.back-cursor.on svg{opacity:1}
+@media (hover:none){.back-cursor{display:none}}
 #intro.book-intro .book-page-preview > .world::before{inset:var(--backdrop-margin,0px)}
 #intro.book-intro .book-page-preview > .world{position:absolute;left:0;top:0;min-width:0!important;min-height:0!important;transform-origin:0 0}
 .book-preview-acorn{position:absolute;z-index:9;transform:translate(-50%,-50%);pointer-events:none}
@@ -3612,6 +3622,25 @@ bookCornerGrip.onclick=bookCover.onclick=event=>{
  openBook();
 };
 $('startBtn').onclick=openBook;
+// Clicking the guide's title goes back to the story book.
+{
+ const heading=document.querySelector('.plate-heading .title-artwork');
+ if(heading){
+  heading.setAttribute('role','button');heading.tabIndex=0;heading.setAttribute('aria-label','Back to the story book');heading.title='Back to the story book';
+  const back=()=>{if(started)$('reset').click()};
+  heading.addEventListener('click',back);
+  heading.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();back()}});
+  const dot=document.createElement('div');dot.className='back-cursor';dot.setAttribute('aria-hidden','true');
+  dot.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#f3ead6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+  document.body.append(dot);
+  // Sits just below and right of the arrow's tip, like a badge attached to the pointer.
+  const follow=e=>{dot.style.transform=`translate(${e.clientX+26}px,${e.clientY+30}px)`};
+  addEventListener('pointermove',follow,{passive:true});
+  heading.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){follow(e);dot.classList.add('on')}});
+  heading.addEventListener('pointerleave',()=>dot.classList.remove('on'));
+  heading.addEventListener('click',()=>dot.classList.remove('on'));
+ }
+}
 const resetWithBook=$('reset').onclick;
 $('reset').onclick=()=>{
  clearTimeout(bookDropTimer);clearTimeout(bookRevealTimer);
