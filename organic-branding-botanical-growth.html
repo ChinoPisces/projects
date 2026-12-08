@@ -518,6 +518,52 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  display:block;height:auto;transform:translateX(-50%) rotate(-9deg);user-select:none;
  filter:drop-shadow(1px 1.5px 1px #1d0e08c2) drop-shadow(4px 6px 5px #24130870)
 }
+.desk-specimen-card{
+ padding:0;border:0;background:none;filter:none;pointer-events:auto;cursor:pointer;
+ aspect-ratio:2/3;perspective:640px;
+}
+.desk-specimen-card::before{
+ content:'';position:absolute;inset:3% 7% 2%;border-radius:5px;
+ box-shadow:2px 3px 2px #1d0e0890,5px 7px 7px #24130855;
+ transition:opacity .52s ease;pointer-events:none;
+}
+.desk-specimen-card[aria-expanded="true"]{z-index:1}
+.desk-specimen-card[aria-expanded="true"]::before{opacity:.65}
+.desk-specimen-card:focus-visible{outline:2px solid #f3d398;outline-offset:3px;border-radius:4px}
+.desk-specimen-turn{
+ display:block;position:absolute;inset:0;transform-style:preserve-3d;
+ transition:transform .52s cubic-bezier(.3,.12,.2,1);
+}
+.desk-specimen-card[aria-expanded="true"] .desk-specimen-turn{transform:rotateY(180deg) scale(1.12)}
+.desk-specimen-face{
+ position:absolute;display:block;inset:0;width:100%;height:100%;
+ backface-visibility:hidden;
+}
+.desk-specimen-front{object-fit:contain}
+.desk-specimen-back{
+ inset:2% 6%;width:auto;height:auto;transform:rotateY(180deg);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45em;
+ padding:10%;text-align:center;color:#453320;background:
+  linear-gradient(125deg,#e0c6974d,#fff4d469 44%,#95643322),
+  url("organic-branding-assets/paper-texture.webp") center/180px;
+ background-color:#d9be8b;border:1px solid #9a744b;border-radius:3px;
+ box-shadow:inset 0 0 0 3px #f0d49a55,2px 3px 5px #20110875;
+ font:clamp(9px,1vw,13px)/1.37 'Playfair Display',Georgia,serif;
+}
+.desk-specimen-back strong{font-size:1.42em;line-height:1.05}
+.desk-specimen-back em{font-size:.97em}
+.desk-specimen-mark{
+ position:absolute;right:10%;bottom:4%;z-index:2;display:grid;place-items:center;
+ width:19px;height:19px;border-radius:50%;background:#f2dfb9;color:#543922;
+ font:14px/1 Georgia,serif;box-shadow:0 1px 3px #25140777;pointer-events:none;
+}
+.desk-specimen-card[aria-expanded="true"] .desk-specimen-mark{background:#dac296}
+@media(min-width:541px) and (max-width:1150px){
+ .desk-specimen-card[aria-expanded="true"] .desk-specimen-turn{transform:rotateY(180deg) scale(1.26)}
+}
+@media(prefers-reduced-motion:reduce){
+ .desk-specimen-turn,.desk-specimen-card::before{transition:none}
+}
 .desk-specimen-lychee{
  left:calc(var(--flame-x) + var(--specimen-width) * .85);
  top:calc(var(--specimen-top) + var(--specimen-width) * .23);
@@ -582,7 +628,8 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 /* On narrower desks the larger, lower quill would run across the inkwell. */
 @media(max-width:1199px){#intro.book-intro .desk-quill{transform:translateX(50%) rotate(25deg)}}
 @media(max-width:540px){#intro.book-intro .desk-quill{display:none}}
-#intro.book-intro .intro-book{z-index:1}
+#intro.book-intro .intro-book{z-index:1;pointer-events:none}
+#intro.book-intro .intro-book:not(.book-open) :is(.book-cover,.book-corner-grip){pointer-events:auto}
 .intro-book{position:relative;width:min(900px,92vw);height:var(--book-height);transform:translateX(-25%);transition:transform 800ms cubic-bezier(.22,.7,.2,1);transform-style:preserve-3d;color:#4f4634}
 .intro-book.book-open{transform:translateX(0)}
 .book-page,.book-cover{position:absolute;top:0;width:50%;height:100%;box-sizing:border-box;background:#efe3c8;border:1px solid #8f784944;border-radius:4px;background-image:linear-gradient(100deg,#b39a6a18,transparent 28%,#fff9e63b 70%,#b1996b15)}
@@ -2113,7 +2160,7 @@ function setTreeSpecies(species){
  if(visualStates.fruit&&$('world').classList.contains('canopy-complete'))replayOrganicGrowth('fruit');
  $('live').textContent=(species==='lychee'?'Lychee':'Oak')+' tree selected.';
 }
-const treeLifeLabel=document.createElement('span');treeLifeLabel.className='tree-life-label';treeLifeLabel.textContent='Tree Life';$('environment').prepend(treeLifeLabel);$('environment').setAttribute('aria-label','Tree Life');
+const treeLifeLabel=document.createElement('span');treeLifeLabel.className='tree-life-label';treeLifeLabel.textContent='Biology';$('environment').prepend(treeLifeLabel);$('environment').setAttribute('aria-label','Biology');
 const returnFlowButton=document.createElement('button');returnFlowButton.type='button';returnFlowButton.setAttribute('aria-pressed','false');returnFlowButton.innerHTML='<span>Nourishment</span><span class="toggle-state">Off</span>';
 returnFlowButton.onclick=()=>{reverseNutrientFlow=!reverseNutrientFlow;returnFlowButton.setAttribute('aria-pressed',String(reverseNutrientFlow));returnFlowButton.querySelector('.toggle-state').textContent=reverseNutrientFlow?'On':'Off';drawPollen();$('live').textContent='Nourishment '+(reverseNutrientFlow?'on.':'off.');};$('environment').append(returnFlowButton);
 const speciesPanel=document.createElement('div');speciesPanel.className='tree-species-panel';speciesPanel.setAttribute('role','group');speciesPanel.setAttribute('aria-label','Tree species');
@@ -2406,12 +2453,35 @@ candleGlow.className='desk-candle-glow';candleLight.className='desk-candle-light
 candleGlow.setAttribute('aria-hidden','true');candleLight.setAttribute('aria-hidden','true');
 const deskAmbient=document.createElement('div');
 deskAmbient.className='desk-ambient';deskAmbient.setAttribute('aria-hidden','true');
-const deskSpecimen=document.createElement('img');
-deskSpecimen.className='desk-specimen';deskSpecimen.alt='';deskSpecimen.draggable=false;
-deskSpecimen.src='organic-branding-assets/desk-oak-card.webp';
-const deskLycheeCard=document.createElement('img');
-deskLycheeCard.className='desk-specimen desk-specimen-lychee';deskLycheeCard.alt='';deskLycheeCard.draggable=false;
-deskLycheeCard.src='organic-branding-assets/desk-lychee-card.webp';
+function makeDeskSpecimen(kind,name,botanicalName,fact){
+ const card=document.createElement('button');
+ card.type='button';
+ card.className='desk-specimen desk-specimen-card desk-specimen-'+kind;
+ card.setAttribute('aria-label','Flip '+name.toLowerCase()+' specimen card');
+ card.setAttribute('aria-expanded','false');
+ const turn=document.createElement('span');turn.className='desk-specimen-turn';
+ const front=document.createElement('img');front.className='desk-specimen-face desk-specimen-front';
+ front.src='organic-branding-assets/desk-'+kind+'-card.webp';
+ front.alt='';front.draggable=false;
+ const back=document.createElement('span');
+ back.className='desk-specimen-face desk-specimen-back';back.id='desk-specimen-'+kind+'-facts';back.setAttribute('aria-hidden','true');
+ const title=document.createElement('strong');title.textContent=name;
+ const species=document.createElement('em');species.textContent=botanicalName;
+ const description=document.createElement('span');description.textContent=fact;
+ back.append(title,species,description);
+ const mark=document.createElement('span');mark.className='desk-specimen-mark';mark.textContent='↻';mark.setAttribute('aria-hidden','true');
+ turn.append(front,back);card.append(turn,mark);
+ card.addEventListener('click',()=>{
+  const open=card.getAttribute('aria-expanded')==='false';
+  card.setAttribute('aria-expanded',String(open));
+  back.setAttribute('aria-hidden',String(!open));
+  if(open)card.setAttribute('aria-describedby',back.id);
+  else card.removeAttribute('aria-describedby');
+ });
+ return card;
+}
+const deskSpecimen=makeDeskSpecimen('oak','Oak','Quercus','White oaks have rounded leaf lobes. Their acorns feed many birds and mammals.');
+const deskLycheeCard=makeDeskSpecimen('lychee','Lychee','Litchi chinensis','This evergreen tree has glossy leaflets. Its red fruit has sweet white flesh around a single seed.');
 const deskSeeds=document.createElement('div');
 deskSeeds.className='desk-specimen desk-specimen-seeds';
 const deskAcorn=document.createElement('img');
