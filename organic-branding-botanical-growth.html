@@ -522,7 +522,9 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 @property --specimen-turn-progress{
  syntax:"<number>";inherits:true;initial-value:0;
 }
+.desk-specimen-group{position:absolute;inset:0;z-index:0;pointer-events:none}
 .desk-specimen-card{
+ z-index:1;
  padding:0;border:0;background:none;filter:none;pointer-events:auto;cursor:pointer;
  aspect-ratio:2/3;perspective:640px;
  --specimen-turn-progress:0;
@@ -533,7 +535,9 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  --shadow-side:.17;
  transition:--specimen-turn-progress .52s cubic-bezier(.3,.12,.2,1);
 }
-.desk-specimen-card[aria-expanded="true"]{--specimen-turn-progress:1;z-index:1}
+.desk-specimen-card[aria-expanded="true"]{--specimen-turn-progress:1}
+/* Keep the last handled card above its neighbor through the entire return flip. */
+.desk-specimen-card.is-front{z-index:2}
 /* Project the turning sheet away from the flame. The close shadow falls away as the card lifts. */
 .desk-specimen-card::before,.desk-specimen-card::after{
  content:'';position:absolute;inset:3% 7% 2%;border-radius:4px;pointer-events:none;
@@ -2501,6 +2505,8 @@ function makeDeskSpecimen(kind,name,botanicalName,fact){
  back.append(title,species,description);
  turn.append(front,back);card.append(turn);
  card.addEventListener('click',()=>{
+  card.parentElement.querySelector('.is-front')?.classList.remove('is-front');
+  card.classList.add('is-front');
   const open=card.getAttribute('aria-expanded')==='false';
   card.setAttribute('aria-expanded',String(open));
   back.setAttribute('aria-hidden',String(!open));
@@ -2519,7 +2525,10 @@ deskAcorn.src='organic-branding-assets/desk-acorn-lychee.webp';
 const deskLycheeFruit=deskAcorn.cloneNode();
 deskLycheeFruit.className='desk-specimen-fruit';
 deskSeeds.append(deskAcorn,deskLycheeFruit);
-bookIntro.append(deskSpecimen,deskLycheeCard,deskSeeds,candleGlow,deskAmbient,candleLight,deskCandle);
+const deskSpecimenGroup=document.createElement('div');
+deskSpecimenGroup.className='desk-specimen-group';
+deskSpecimenGroup.append(deskSeeds,deskSpecimen,deskLycheeCard);
+bookIntro.append(deskSpecimenGroup,candleGlow,deskAmbient,candleLight,deskCandle);
 const candleReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function syncCandlePlayback(){
  if(document.hidden||candleReducedMotion.matches||bookIntro.classList.contains('gone'))candleVideo.pause();
