@@ -513,8 +513,9 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .desk-candle,.desk-candle-glow,.desk-candle-light,.desk-ambient,.desk-specimen{position:absolute;pointer-events:none}
 .desk-ambient{inset:0;z-index:2;background:rgba(0,0,0,.30);
  /* The candle now sits on the desk beneath the book, so leave it out of the dimming. */
- -webkit-mask:radial-gradient(ellipse calc(var(--candle-size) * .262) calc(var(--candle-size) * .292) at calc(var(--candle-left) + var(--candle-size) * .498) calc(var(--candle-top) + var(--candle-size) * .52),transparent 96%,#000 100%);
- mask:radial-gradient(ellipse calc(var(--candle-size) * .262) calc(var(--candle-size) * .292) at calc(var(--candle-left) + var(--candle-size) * .498) calc(var(--candle-top) + var(--candle-size) * .52),transparent 96%,#000 100%)}
+ /* The candle seen from above is its round top plus its side below it: two ellipses cover the whole candle. */
+ -webkit-mask:radial-gradient(ellipse calc(var(--candle-size) * .27) calc(var(--candle-size) * .245) at calc(var(--candle-left) + var(--candle-size) * .498) calc(var(--candle-top) + var(--candle-size) * .45),transparent 88%,#000 100%),radial-gradient(ellipse calc(var(--candle-size) * .27) calc(var(--candle-size) * .235) at calc(var(--candle-left) + var(--candle-size) * .498) calc(var(--candle-top) + var(--candle-size) * .59),transparent 88%,#000 100%);-webkit-mask-composite:source-in;
+ mask:radial-gradient(ellipse calc(var(--candle-size) * .27) calc(var(--candle-size) * .245) at calc(var(--candle-left) + var(--candle-size) * .498) calc(var(--candle-top) + var(--candle-size) * .45),transparent 88%,#000 100%),radial-gradient(ellipse calc(var(--candle-size) * .27) calc(var(--candle-size) * .235) at calc(var(--candle-left) + var(--candle-size) * .498) calc(var(--candle-top) + var(--candle-size) * .59),transparent 88%,#000 100%);mask-composite:intersect}
 .desk-brand-recess{
  position:absolute;left:0;right:0;bottom:0;height:calc((100% - var(--book-height))/2);
  display:grid;place-items:center;pointer-events:none;
@@ -3314,8 +3315,8 @@ function shadeCandleUnderPages(){
    shapes+='<path fill="#fff" d="'+d+'" transform="matrix('+[m.a,m.b,m.c,m.d,m.e-host.left,m.f-host.top].map(v=>+v.toFixed(3)).join(' ')+')"/>';
   }
  }
- const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+n(W)+'" height="'+n(H)+'" viewBox="0 0 '+n(W)+' '+n(H)+'"><defs><radialGradient id="h"><stop offset=".96" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient></defs><rect width="100%" height="100%" fill="#fff"/>'+
-  '<ellipse fill="url(#h)" cx="'+n(c.left-host.left+c.width*.498)+'" cy="'+n(c.top-host.top+c.width*.52)+'" rx="'+n(c.width*.262)+'" ry="'+n(c.width*.292)+'"/>'+shapes+'</svg>';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+n(W)+'" height="'+n(H)+'" viewBox="0 0 '+n(W)+' '+n(H)+'"><defs><radialGradient id="h"><stop offset=".88" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="#fff"/>'+
+  ['.45','.245','.59','.235'].reduce((o,v,k,a)=>k%2?o:o+'<ellipse fill="url(#h)" cx="'+n(c.left-host.left+c.width*.498)+'" cy="'+n(c.top-host.top+c.width*+v)+'" rx="'+n(c.width*.27)+'" ry="'+n(c.width*+a[k+1])+'"/>','')+shapes+'</svg>';
  const image='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")',style=deskAmbient.style;
  for(const prefix of ['','-webkit-']){
   style.setProperty(prefix+'mask-image',image);style.setProperty(prefix+'mask-size','100% 100%');
