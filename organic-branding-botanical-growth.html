@@ -1917,7 +1917,7 @@ function render(){syncGrowthFigures();const instantLayout=oakResizing;oakResizin
 function relations(id){return links.filter(l=>l[0]===id||l[1]===id).map(l=>({id:l[0]===id?l[1]:l[0],label:l[2]}))}function highlight(){Object.entries(els).forEach(([id,el])=>{el.classList.toggle('selected',id===selected);el.classList.remove('related')})}
 let pollenTimer=0;
 function clearPollen(){clearTimeout(pollenTimer);$('pollen').replaceChildren()}
-let reverseNutrientFlow=false;
+let reverseNutrientFlow=false,crossPollination=false;
 function variedWoodFlow(path,seed,limbs){
  const values=path.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi).map(Number),points=[];
  for(let i=0;i<values.length;i+=2)points.push({x:values[i],y:values[i+1]});
@@ -1935,7 +1935,7 @@ function variedWoodFlow(path,seed,limbs){
  }).join(' ');
 }
 function drawPollen(){
- clearPollen(); if((!poll&&!reverseNutrientFlow)||!started)return;
+ clearPollen(); if((!poll&&!reverseNutrientFlow&&!crossPollination)||!started)return;
  const group=$('pollen');
  const activeRoots=roots.filter(visible), activeBranches=main.filter(visible);
  const pt=p=>`${p.x},${p.y}`;
@@ -1969,7 +1969,8 @@ function drawPollen(){
    }
   }
  }));
- function drift(){if(!poll||!started)return;let modules=Object.keys(els).filter(id=>visible(id)&&id!=='seed'&&!roots.includes(id)&&!roots.includes(data[id].parent));
+ // Cross-pollination: pollen drifts on the breeze between the visible branches and leaves.
+ function drift(){if(!crossPollination||!started)return;let modules=Object.keys(els).filter(id=>visible(id)&&id!=='seed'&&!roots.includes(id)&&!roots.includes(data[id].parent));
   if(modules.length>1){
    let burst=2+Math.floor(Math.random()*2);
    for(let n=0;n<burst;n++){
@@ -2287,6 +2288,11 @@ function setTreeSpecies(species){
 const treeLifeLabel=document.createElement('span');treeLifeLabel.className='tree-life-label';treeLifeLabel.textContent='Biology';$('environment').prepend(treeLifeLabel);$('environment').setAttribute('aria-label','Biology');
 const returnFlowButton=document.createElement('button');returnFlowButton.type='button';returnFlowButton.setAttribute('aria-pressed','false');returnFlowButton.innerHTML='<span>Nourishment</span><span class="toggle-state">Off</span>';
 returnFlowButton.onclick=()=>{reverseNutrientFlow=!reverseNutrientFlow;returnFlowButton.setAttribute('aria-pressed',String(reverseNutrientFlow));returnFlowButton.querySelector('.toggle-state').textContent=reverseNutrientFlow?'On':'Off';drawPollen();$('live').textContent='Nourishment '+(reverseNutrientFlow?'on.':'off.');};$('environment').append(returnFlowButton);
+const crossPollinationButton=document.createElement('button');crossPollinationButton.type='button';crossPollinationButton.setAttribute('aria-pressed','false');crossPollinationButton.innerHTML='<span>Cross-pollination</span><span class="toggle-state">Off</span>';
+function setCrossPollination(on){crossPollination=on;crossPollinationButton.setAttribute('aria-pressed',String(on));crossPollinationButton.querySelector('.toggle-state').textContent=on?'On':'Off';drawPollen()}
+crossPollinationButton.onclick=()=>{setCrossPollination(!crossPollination);closeDetail();$('live').textContent='Cross-pollination '+(crossPollination?'on.':'off.')};
+$('reset').addEventListener('click',()=>setCrossPollination(false));
+$('environment').append(crossPollinationButton);
 const speciesPanel=document.createElement('div');speciesPanel.className='tree-species-panel';speciesPanel.setAttribute('role','group');speciesPanel.setAttribute('aria-label','Species');
 const speciesHeading=document.createElement('span');speciesHeading.className='species-heading';speciesHeading.textContent='Species';speciesPanel.append(speciesHeading);
 for(const [species,label] of [['oak','Oak'],['lychee','Lychee']]){
