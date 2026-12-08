@@ -502,19 +502,18 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .plate-heading .handwritten-title{
  -webkit-mask:radial-gradient(1.66% 1.42% at 23.65% 45.76%,#0000 96%,#000 100%);
  mask:radial-gradient(1.66% 1.42% at 23.65% 45.76%,#0000 96%,#000 100%)}
-.plate-ring-toggle{position:absolute;z-index:3;left:var(--ring-x,0);top:var(--ring-y,0);width:max(26px,calc(var(--ring,10px) * 2.6));aspect-ratio:1;
- translate:-50% -50%;margin:0;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
-/* At rest it is the artwork's hollow ring; on rollover it grows into a solid dot, and INFO appears over the flourish's arrowhead. */
-.plate-ring-toggle::before{content:'';position:absolute;left:50%;top:50%;width:var(--ring,10px);aspect-ratio:1;translate:-50% -50%;box-sizing:border-box;
+.plate-ring-toggle{position:absolute;z-index:3;left:var(--hot-x,0);top:var(--hot-y,0);width:var(--hot-w,0);height:var(--hot-h,0);
+ margin:0;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.plate-ring-toggle::before{content:'';position:absolute;left:var(--ring-x,0);top:var(--ring-y,0);width:var(--ring,10px);aspect-ratio:1;translate:-50% -50%;box-sizing:border-box;
  border-radius:50%;border:calc(var(--ring,10px) * .185) solid #000;background:#0000;
  transition:scale .24s cubic-bezier(.3,.6,.3,1),background-color .16s ease}
-.plate-ring-toggle-label{position:absolute;left:calc(50% + var(--ring,10px) * 2.75);bottom:calc(50% + var(--ring,10px) * .3 + 2px);translate:-50% 3px;
+.plate-ring-toggle-label{position:absolute;left:calc(var(--ring-x,0px) + var(--ring,10px) * 2.75);top:calc(var(--ring-y,0px) - var(--ring,10px) * .3 - 2px);translate:-50% calc(-100% + 3px);
  font:600 max(8px,calc(var(--ring,10px) * 1.05))/1 "DM Sans",system-ui,sans-serif;letter-spacing:.16em;padding-left:.16em;color:#000;
  white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .14s ease,translate .2s ease}
 .plate-ring-toggle:is(:hover,:focus-visible)::before{scale:2.5;background-color:#000}
-.plate-ring-toggle:is(:hover,:focus-visible) .plate-ring-toggle-label{opacity:1;translate:-50% 0;transition:opacity .2s ease .06s,translate .24s ease .06s}
+.plate-ring-toggle:is(:hover,:focus-visible) .plate-ring-toggle-label{opacity:1;translate:-50% -100%;transition:opacity .2s ease .06s,translate .24s ease .06s}
 .plate-ring-toggle:focus-visible{outline:none}
-.mobile-header .plate-ring-toggle-label{left:calc(50% + var(--ring,10px) * 3.15)}
+.mobile-header .plate-ring-toggle-label{left:calc(var(--ring-x,0px) + var(--ring,10px) * 3.15)}
 .plate-ring-toggle[aria-expanded="true"]::before{background-color:#000}
 .plate-heading .plate-description{overflow:hidden}
 .plate-description .plate-description-slide{display:block;translate:-102% 0;visibility:hidden;
@@ -3846,8 +3845,10 @@ $('startBtn').onclick=openBook;
   // Sit exactly on the artwork's ring, wherever the heading is laid out.
   const place=()=>{
    const h=(ring.offsetParent||heading).getBoundingClientRect(),r=img.getBoundingClientRect();if(!r.width)return;
-   ring.style.setProperty('--ring-x',(r.left-h.left+r.width*.2365).toFixed(2)+'px');
-   ring.style.setProperty('--ring-y',(r.top-h.top+r.height*.4576).toFixed(2)+'px');
+   // The whole left half of the logo is the hotspot; the right half still returns to the book.
+   const a=art.getBoundingClientRect(),top=Math.max(a.top,r.top),bottom=Math.min(a.bottom,r.bottom);
+   for(const [k,v] of [['--hot-x',a.left-h.left],['--hot-y',top-h.top],['--hot-w',a.width/2],['--hot-h',bottom-top],
+    ['--ring-x',r.left-a.left+r.width*.2365],['--ring-y',r.top-top+r.height*.4576]])ring.style.setProperty(k,v.toFixed(2)+'px');
    ring.style.setProperty('--ring',(r.width*.0322).toFixed(2)+'px');
   };
   new ResizeObserver(place).observe(img);new ResizeObserver(place).observe(heading);
