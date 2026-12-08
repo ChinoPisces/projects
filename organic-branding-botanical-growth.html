@@ -518,23 +518,42 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  display:block;height:auto;transform:translateX(-50%) rotate(-9deg);user-select:none;
  filter:drop-shadow(1px 1.5px 1px #1d0e08c2) drop-shadow(4px 6px 5px #24130870)
 }
+@property --specimen-turn-progress{
+ syntax:"<number>";inherits:true;initial-value:0;
+}
 .desk-specimen-card{
  padding:0;border:0;background:none;filter:none;pointer-events:auto;cursor:pointer;
  aspect-ratio:2/3;perspective:640px;
+ --specimen-turn-progress:0;
+ --turn-angle:calc(180deg * var(--specimen-turn-progress));
+ --lift:sin(var(--turn-angle));
+ --face-width:cos(var(--turn-angle));
+ --turn-scale:calc(1 + var(--specimen-turn-progress) * var(--specimen-enlarge, .12));
+ --shadow-side:.17;
+ transition:--specimen-turn-progress .52s cubic-bezier(.3,.12,.2,1);
+}
+.desk-specimen-card[aria-expanded="true"]{--specimen-turn-progress:1;z-index:1}
+/* Project the turning sheet away from the flame. The close shadow falls away as the card lifts. */
+.desk-specimen-card::before,.desk-specimen-card::after{
+ content:'';position:absolute;inset:3% 7% 2%;border-radius:4px;pointer-events:none;
 }
 .desk-specimen-card::before{
- content:'';position:absolute;inset:3% 7% 2%;border-radius:5px;
- box-shadow:2px 3px 2px #1d0e0890,5px 7px 7px #24130855;
- transition:opacity .52s ease;pointer-events:none;
+ background:#25140b70;filter:blur(calc(2px + 6px * var(--lift)));
+ transform:translate(calc(2px + 38px * var(--shadow-side) * var(--lift)),calc(4px + 15px * var(--lift)))
+  matrix(calc(var(--face-width) - var(--shadow-side) * var(--lift)),calc(-.42 * var(--lift)),0,1,0,0)
+  scale(var(--turn-scale));
+ animation:desk-candle-flicker 3.37s linear infinite;
 }
-.desk-specimen-card[aria-expanded="true"]{z-index:1}
-.desk-specimen-card[aria-expanded="true"]::before{opacity:.65}
+.desk-specimen-card::after{
+ background:#1d0e08;filter:blur(1.4px);opacity:calc(.58 - .56 * var(--lift));
+ transform:translate(1px,1.5px) scale(calc(abs(var(--face-width)) * var(--turn-scale)),var(--turn-scale));
+}
 .desk-specimen-card:focus-visible{outline:2px solid #f3d398;outline-offset:3px;border-radius:4px}
 .desk-specimen-turn{
- display:block;position:absolute;inset:0;transform-style:preserve-3d;
- transition:transform .52s cubic-bezier(.3,.12,.2,1);
+ display:block;position:absolute;inset:0;z-index:1;transform-style:preserve-3d;
+ transform:translate3d(0,calc(-9px * var(--lift)),calc(32px * var(--lift)))
+  rotateY(var(--turn-angle)) scale(var(--turn-scale));
 }
-.desk-specimen-card[aria-expanded="true"] .desk-specimen-turn{transform:rotateY(180deg) scale(1.12)}
 .desk-specimen-face{
  position:absolute;display:block;inset:0;width:100%;height:100%;
  backface-visibility:hidden;
@@ -547,7 +566,7 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
   linear-gradient(125deg,#e0c6974d,#fff4d469 44%,#95643322),
   url("organic-branding-assets/paper-texture.webp") center/180px;
  background-color:#d9be8b;border:1px solid #9a744b;border-radius:3px;
- box-shadow:inset 0 0 0 3px #f0d49a55,2px 3px 5px #20110875;
+ box-shadow:inset 0 0 0 3px #f0d49a55;
  font:clamp(9px,1vw,13px)/1.37 'Playfair Display',Georgia,serif;
 }
 .desk-specimen-back strong{font-size:1.42em;line-height:1.05}
@@ -559,12 +578,14 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 }
 .desk-specimen-card[aria-expanded="true"] .desk-specimen-mark{background:#dac296}
 @media(min-width:541px) and (max-width:1150px){
- .desk-specimen-card[aria-expanded="true"] .desk-specimen-turn{transform:rotateY(180deg) scale(1.26)}
+ .desk-specimen-card{--specimen-enlarge:.26}
 }
 @media(prefers-reduced-motion:reduce){
- .desk-specimen-turn,.desk-specimen-card::before{transition:none}
+ .desk-specimen-card{transition:none}
+ .desk-specimen-card::before{animation:none;opacity:.72}
 }
 .desk-specimen-lychee{
+ --shadow-side:.43;
  left:calc(var(--flame-x) + var(--specimen-width) * .85);
  top:calc(var(--specimen-top) + var(--specimen-width) * .23);
  width:calc(var(--specimen-width) * .91);transform:translateX(-50%) rotate(8deg)
@@ -597,7 +618,8 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  31%{opacity:.80} 42%{opacity:.39} 48%{opacity:.64} 62%{opacity:.96}
  68%{opacity:.76} 77%{opacity:.86} 85%{opacity:.62} 92%{opacity:.78}
 }
-#intro.gone .desk-candle-glow,#intro.gone .desk-candle-light{animation-play-state:paused}
+#intro.gone .desk-candle-glow,#intro.gone .desk-candle-light,
+#intro.gone .desk-specimen-card::before{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.desk-candle-glow,.desk-candle-light{animation:none;opacity:.72}}
 @media(max-width:540px){
  #intro.book-intro{--candle-size:110px;--candle-left:-14px;--candle-top:-12px}
