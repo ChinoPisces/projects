@@ -497,6 +497,24 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 @media(prefers-reduced-motion:reduce){
  #scene .plate-heading .title-artwork::after,#scene .plate-heading .title-artwork::before{transition:none}
 }
+/* The hollow ring on the title's left opens the guide's introduction. The artwork's own ring is
+   cut out and redrawn here so it can grow on rollover; the text slides out from behind its left edge. */
+.plate-heading .handwritten-title{
+ -webkit-mask:radial-gradient(1.66% 1.42% at 23.65% 45.76%,#0000 96%,#000 100%);
+ mask:radial-gradient(1.66% 1.42% at 23.65% 45.76%,#0000 96%,#000 100%)}
+.plate-ring-toggle{position:absolute;z-index:3;left:var(--ring-x,0);top:var(--ring-y,0);width:max(26px,calc(var(--ring,10px) * 2.4));aspect-ratio:1;
+ translate:-50% -50%;margin:0;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.plate-ring-toggle::before{content:'';position:absolute;left:50%;top:50%;width:var(--ring,10px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;
+ background:radial-gradient(closest-side,#0000 63%,#000 67% 96%,#0000 100%);transition:scale .24s cubic-bezier(.3,.6,.3,1)}
+.plate-ring-toggle:is(:hover,:focus-visible)::before{scale:1.45}
+.plate-ring-toggle:focus-visible{outline:2px solid #5b4a33;outline-offset:2px}
+.plate-ring-toggle[aria-expanded="true"]::before{background:radial-gradient(closest-side,#000 96%,#0000 100%)}
+.plate-heading .plate-description{overflow:hidden}
+.plate-description .plate-description-slide{display:block;translate:-102% 0;visibility:hidden;
+ transition:translate .55s cubic-bezier(.5,0,.75,0),visibility 0s linear .55s}
+.plate-heading.description-open .plate-description-slide{translate:0 0;visibility:visible;transition:translate .8s cubic-bezier(.2,.75,.25,1),visibility 0s}
+.mobile-about .plate-description-slide{translate:none!important;visibility:visible!important}
+@media(prefers-reduced-motion:reduce){.plate-ring-toggle::before,.plate-description .plate-description-slide{transition:none}}
 /* Panel headlines darken and grow a little while their panel is under the pointer. */
 #stages .label,.tree-life-label,.species-heading{transform-origin:50% 60%;transition:color .25s ease,scale .25s cubic-bezier(.3,.6,.3,1)}
 @media (hover:hover){
@@ -3807,6 +3825,36 @@ bookCornerGrip.onclick=bookCover.onclick=event=>{
  openBook();
 };
 $('startBtn').onclick=openBook;
+// The hollow ring at the start of the title's "to" flourish shows or hides the introduction.
+{
+ const heading=document.querySelector('.plate-heading'),art=heading&&heading.querySelector('.title-artwork'),
+  img=art&&art.querySelector('img'),text=document.querySelector('.plate-description');
+ if(heading&&img&&text){
+  const slide=document.createElement('span');slide.className='plate-description-slide';
+  slide.append(...text.childNodes);text.append(slide);text.id||(text.id='plate-description');
+  const ring=document.createElement('button');ring.type='button';ring.className='plate-ring-toggle';
+  ring.setAttribute('aria-controls',text.id);ring.setAttribute('aria-expanded','false');
+  ring.setAttribute('aria-label','About this guide');ring.title='About this guide';
+  heading.append(ring);
+  // Sit exactly on the artwork's ring, wherever the heading is laid out.
+  const place=()=>{
+   const h=(ring.offsetParent||heading).getBoundingClientRect(),r=img.getBoundingClientRect();if(!r.width)return;
+   ring.style.setProperty('--ring-x',(r.left-h.left+r.width*.2365).toFixed(2)+'px');
+   ring.style.setProperty('--ring-y',(r.top-h.top+r.height*.4576).toFixed(2)+'px');
+   ring.style.setProperty('--ring',(r.width*.0322).toFixed(2)+'px');
+  };
+  new ResizeObserver(place).observe(img);new ResizeObserver(place).observe(heading);
+  addEventListener('resize',place);img.addEventListener('load',place);requestAnimationFrame(place);
+  const set=open=>{heading.classList.toggle('description-open',open);ring.setAttribute('aria-expanded',String(open))};
+  ring.addEventListener('click',e=>{
+   e.stopPropagation();
+   const about=text.closest('details');
+   if(about){about.open=!about.open;ring.setAttribute('aria-expanded',String(about.open));return}
+   set(!heading.classList.contains('description-open'));
+  });
+  ring.addEventListener('keydown',e=>e.stopPropagation());
+ }
+}
 // Clicking the guide's title goes back to the story book.
 {
  const heading=document.querySelector('.plate-heading .title-artwork');
