@@ -671,7 +671,7 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  position:absolute;left:33%;top:32%;width:34%;height:22%;pointer-events:none;
  mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent);
 }
-.desk-candle-flame-zone{position:absolute;left:40%;top:35%;width:17%;height:17%;pointer-events:auto}
+.desk-candle-flame-zone{position:absolute;left:22%;top:16%;width:56%;height:56%;border-radius:50%;pointer-events:auto}
 .desk-candle-glow,.desk-candle-light{inset:0;animation:desk-candle-flicker 3.37s linear infinite}
 .desk-candle-glow{z-index:0;mix-blend-mode:screen;
  background:radial-gradient(ellipse clamp(130px,21vw,360px) clamp(135px,27vh,260px) at var(--flame-x) var(--flame-y),#ffae5631,#f9892920 36%,transparent 76%)}
@@ -2037,10 +2037,11 @@ $('world').addEventListener('pointerleave',()=>{breezePointer=null});window.addE
 let breezeLively=0,breezeSettling=false;
 function oakBreezeFrame(now){
  if(oakGrowing||!started){requestAnimationFrame(oakBreezeFrame);return}
- const lively=breezePointer||breezeSettling;
+ const lively=breezePointer||breezeSettling||windOn;
  if(!lively&&breezeLast&&now-breezeLast<80){requestAnimationFrame(oakBreezeFrame);return}
  const dt=Math.min(.09,Math.max(.001,(now-(breezeLast||now-16))/1000));breezeLast=now;breezeSettling=false;
  const pivot=motionPoint('seed');if(!pivot){requestAnimationFrame(oakBreezeFrame);return}
+ if(windOn)windTick(now,dt);
  const identity=[1,0,0,1,0,0],matrices={seed:identity};
  const ids=Object.keys(paths).filter(id=>!roots.includes(id)&&!roots.includes(data[id].parent)).sort((a,b)=>depth(a)-depth(b));
  // Growth and resize already position foliage; wind only updates shared joint matrices.
@@ -2054,6 +2055,10 @@ function oakBreezeFrame(now){
    const g=woodGeometry(a,b,id);let nearest=null;
    for(let i=2;i<=12;i++){const t=i/12,u=1-t,rest=gnarledBranchPoint(a,b,id,t,g),p=rest,distance=Math.hypot(p.x-breezePointer.x,p.y-breezePointer.y);if(!nearest||distance<nearest.distance)nearest={...p,distance}}
    if(nearest&&nearest.distance<150){const joint=a,rx=nearest.x-joint.x,ry=nearest.y-joint.y,fx=nearest.x-breezePointer.x,fy=nearest.y-breezePointer.y,side=Math.sign(rx*fy-ry*fx)||1;target+=side*Math.pow(1-nearest.distance/150,1.5)*(d===1?.65:1.6)}
+  }
+  if(windOn&&!reduced.matches){
+   // Wind pushes sideways, so upright limbs swing and level ones barely move.
+   const len=Math.hypot(b.x-a.x,b.y-a.y)||1;target+=windAt(b.x,now)*(-(b.y-a.y)/len)*(d===1?.9:d===2?2.4:3.6);
   }
   if(reduced.matches){spring.x=spring.v=0}else{
    // Integrate in small steps so a slower redraw rate never changes the motion itself.
@@ -2293,6 +2298,55 @@ function setCrossPollination(on){crossPollination=on;crossPollinationButton.setA
 crossPollinationButton.onclick=()=>{setCrossPollination(!crossPollination);closeDetail();$('live').textContent='Cross-pollination '+(crossPollination?'on.':'off.')};
 $('reset').addEventListener('click',()=>setCrossPollination(false));
 $('environment').append(crossPollinationButton);
+// Wind: a light prevailing breeze, with gusts every few seconds that sweep across the canopy.
+// Each gust is a travelling front, so branches bend in turn as it passes; a few loose leaves tumble with it.
+let windOn=false,windDir=1,windNextGust=0;const windGusts=[],windLeaves=[];
+const windLeafLayer=document.createElementNS(NS,'g');windLeafLayer.id='wind-leaves';windLeafLayer.setAttribute('aria-hidden','true');$('pollen').after(windLeafLayer);
+function windAt(x,now){
+ const W=$('world').clientWidth||1;let push=.22*windDir;
+ for(const g of windGusts){
+  const p=(now-g.start)/g.dur;if(p<0||p>1)continue;
+  const front=g.dir>0?(-.3+1.6*p)*W:(1.3-1.6*p)*W;
+  push+=g.dir*g.power*Math.sin(Math.PI*p)*Math.exp(-(((x-front)/(W*.3))**2));
+ }
+ return push;
+}
+function spawnWindLeaf(g,now,delay){
+ const shapes=$('botanical-foliage').querySelectorAll('.botanical-leaf-shape');if(!shapes.length||!visualStates.leaves)return;
+ const W=$('world').clientWidth,ids=Object.keys(els).filter(id=>visible(id)&&id!=='seed'&&!roots.includes(id)&&!roots.includes(data[id].parent));
+ const seed=positions.seed;if(!seed||!ids.length)return;
+ const top=Math.min(...ids.map(id=>positions[id].y)),bottom=seed.y-60;
+ const leaf=shapes[Math.floor(Math.random()*shapes.length)].cloneNode(false);leaf.removeAttribute('style');
+ const holder=document.createElementNS(NS,'g');holder.append(leaf);windLeafLayer.append(holder);
+ windLeaves.push({el:holder,start:now+delay,dur:4200+Math.random()*2200,dir:g.dir,W,
+  y:top+(bottom-top)*Math.random(),sway:18+Math.random()*26,fall:40+Math.random()*80,spin:(1+Math.random()*1.6)*(Math.random()<.5?-1:1),scale:.95+Math.random()*.4,phase:Math.random()*6});
+}
+function windTick(now){
+ if(now>=windNextGust){
+  const g={start:now,dur:2600+Math.random()*1200,power:.8+Math.random()*.45,dir:Math.random()<.85?windDir:-windDir};
+  windGusts.push(g);windNextGust=now+g.dur*.6+1500+Math.random()*2800;
+  if(!reduced.matches){const n=3+Math.floor(Math.random()*3);for(let i=0;i<n;i++)spawnWindLeaf(g,now,i*350+Math.random()*500)}
+ }
+ for(let i=windGusts.length-1;i>=0;i--)if(now>windGusts[i].start+windGusts[i].dur)windGusts.splice(i,1);
+ for(let i=windLeaves.length-1;i>=0;i--){
+  const l=windLeaves[i],p=(now-l.start)/l.dur;
+  if(p<0){l.el.setAttribute('opacity','0');continue}
+  if(p>=1){l.el.remove();windLeaves.splice(i,1);continue}
+  const x=l.dir>0?-40+(l.W+80)*p:l.W+40-(l.W+80)*p,y=l.y+Math.sin(p*Math.PI*3+l.phase)*l.sway+p*l.fall;
+  const angle=p*360*l.spin+Math.sin(p*9+l.phase)*25;
+  l.el.setAttribute('opacity',String(Math.min(1,p*8,(1-p)*8)));
+  l.el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${l.scale.toFixed(2)})`);
+ }
+}
+const windButton=document.createElement('button');windButton.type='button';windButton.setAttribute('aria-pressed','false');windButton.innerHTML='<span>Wind</span><span class="toggle-state">Off</span>';
+function setWind(on){
+ windOn=on;windButton.setAttribute('aria-pressed',String(on));windButton.querySelector('.toggle-state').textContent=on?'On':'Off';
+ windGusts.length=0;windLeaves.length=0;windLeafLayer.replaceChildren();
+ if(on){windDir=Math.random()<.5?1:-1;windNextGust=performance.now()+400}else breezeSettling=true;
+}
+windButton.onclick=()=>{setWind(!windOn);closeDetail();$('live').textContent='Wind '+(windOn?'on.':'off.')};
+$('reset').addEventListener('click',()=>setWind(false));
+$('environment').append(windButton);
 const speciesPanel=document.createElement('div');speciesPanel.className='tree-species-panel';speciesPanel.setAttribute('role','group');speciesPanel.setAttribute('aria-label','Species');
 const speciesHeading=document.createElement('span');speciesHeading.className='species-heading';speciesHeading.textContent='Species';speciesPanel.append(speciesHeading);
 for(const [species,label] of [['oak','Oak'],['lychee','Lychee']]){
@@ -2663,38 +2717,90 @@ const candleFlameZone=document.createElement('span');
 candleFlameZone.className='desk-candle-flame-zone';candleFlameZone.setAttribute('aria-hidden','true');
 deskCandle.append(candleWind,candleFlameZone);
 const candleWindContext=candleWind.getContext('2d');
-let flameHovered=false,candleWindFrame=0,draftStrength=0,lastDraftTime=0;
+// Candle draft: the cursor is a breath of air. The flame streams away from it, its tip moving most and
+// its root staying on the wick, with a flutter along its length; faster movement makes a stronger gust.
+// The warp fades to nothing at the patch's edge so it blends into the wax, and the flame swings back
+// past centre before settling once the air goes still. The candle's light dips with each gust.
+let candleWindFrame=0,lastDraftTime=0,draftPointer=null,draftSpeed=0,draftSource=null,draftPixels=null;
+const draft={x:0,y:0,vx:0,vy:0,flick:0};
+const draftWick={x:.515,y:.70};   // the wick, as a fraction of the warped patch
+// The patch covers 33–67% across and 32–54% down the candle; measure from the candle, since the patch is hidden at rest.
+function draftPatchRect(){const c=deskCandle.getBoundingClientRect();return {left:c.left+c.width*.33,top:c.top+c.height*.32,width:c.width*.34,height:c.height*.22}}
+function sizeDraftCanvas(){
+ const r=draftPatchRect(),dpr=Math.min(2,devicePixelRatio||1);
+ const w=Math.max(40,Math.round(r.width*dpr)),h=Math.max(26,Math.round(r.height*dpr));
+ if(candleWind.width!==w||candleWind.height!==h){candleWind.width=w;candleWind.height=h;draftSource=null}
+ if(!draftSource){draftSource=document.createElement('canvas');draftSource.width=w;draftSource.height=h;draftPixels=candleWindContext.createImageData(w,h)}
+}
+function endCandleDraft(){candleWind.hidden=true;lastDraftTime=0;candleLight.style.filter=candleGlow.style.filter=''}
 function animateCandleDraft(time){
  candleWindFrame=0;
  if(document.hidden||candleReducedMotion.matches||bookIntro.classList.contains('gone')){
-  candleWind.hidden=true;flameHovered=false;draftStrength=0;return;
+  draftPointer=null;draft.x=draft.y=draft.vx=draft.vy=draft.flick=0;endCandleDraft();return;
  }
- const elapsed=lastDraftTime?Math.min(50,time-lastDraftTime):16;
- lastDraftTime=time;
- draftStrength+=((flameHovered?1:0)-draftStrength)*(1-Math.exp(-elapsed/95));
- if(!flameHovered&&draftStrength<.015){candleWind.hidden=true;lastDraftTime=0;return;}
+ const dt=Math.min(.05,lastDraftTime?(time-lastDraftTime)/1000:.016);lastDraftTime=time;
+ // Air pushes the flame away from the cursor: a little when it's near, much more when it's moving.
+ let tx=0,ty=0;
+ if(draftPointer){
+  const dx=draftWick.x-draftPointer.x,dy=draftWick.y-draftPointer.y,dist=Math.hypot(dx,dy)||1;
+  const near=Math.max(0,1-dist/1.6),push=Math.min(1.3,.4*near+draftSpeed*1.4*(.4+near));
+  tx=dx/dist*push;ty=dy/dist*push*.85;
+ }
+ draftSpeed*=Math.exp(-dt*5);
+ // An underdamped spring gives the swing-back and settle.
+ draft.vx+=((tx-draft.x)*58-draft.vx*7.5)*dt;draft.vy+=((ty-draft.y)*58-draft.vy*7.5)*dt;
+ draft.x+=draft.vx*dt;draft.y+=draft.vy*dt;
+ const strength=Math.hypot(draft.x,draft.y),motion=Math.hypot(draft.vx,draft.vy);
+ draft.flick+=((Math.min(1,strength*1.2+motion*.08))-draft.flick)*(1-Math.exp(-dt*8));
+ if(!draftPointer&&strength<.006&&motion<.02){endCandleDraft();return}
  if(candleVideo.readyState>=2){
-  const {width,height}=candleWind,{videoWidth,videoHeight}=candleVideo;
-  const sourceX=videoWidth*.33,sourceY=videoHeight*.32;
-  const sourceWidth=videoWidth*.34,sourceRow=videoHeight*.22/height;
-  const gust=draftStrength*(16+5*Math.sin(time*.023)+3*Math.sin(time*.051));
-  const flameBase=height*.72;
-  // Move the flame above the wick, tapering the displacement back into the candle video.
-  for(let y=0;y<height;y+=2){
-   const weight=y<flameBase?Math.sin(Math.PI*y/flameBase):0;
-   const offset=gust*weight*(.8+.2*Math.sin(y*.14-time*.018));
-   candleWindContext.drawImage(candleVideo,sourceX-offset*sourceWidth/width,sourceY+y*sourceRow,sourceWidth,2*sourceRow,0,y,width,2);
+  sizeDraftCanvas();
+  const W=candleWind.width,H=candleWind.height,vw=candleVideo.videoWidth,vh=candleVideo.videoHeight;
+  const sctx=draftSource.getContext('2d',{willReadFrequently:true});
+  sctx.drawImage(candleVideo,vw*.33,vh*.32,vw*.34,vh*.22,0,0,W,H);
+  const src=sctx.getImageData(0,0,W,H).data,out=draftPixels.data;
+  const wx=draftWick.x*W,wy=draftWick.y*H,reach=H*.62,amp=H*.42;
+  const gx=draft.x*amp,gy=draft.y*amp,glen=Math.hypot(gx,gy)||1,px=-gy/glen,py=gx/glen;
+  const t=time*.001,flutter=draft.flick*H*.045;
+  for(let y=0;y<H;y++){
+   const ey=(y+.5)/H*2-1;
+   for(let x=0;x<W;x++){
+    const ex=(x+.5)/W*2-1,edge=Math.max(0,1-Math.pow(ex*ex+ey*ey,1.4));
+    const r=Math.min(1,Math.hypot(x-wx,y-wy)/reach),along=r*r*(3-2*r);
+    const w=along*edge,wave=Math.sin(r*7-t*15)*flutter*w;
+    // Sample upwind so the flame appears carried downwind.
+    let sx=x-gx*w-px*wave,sy=y-gy*w-py*wave;
+    sx=sx<0?0:sx>W-1.001?W-1.001:sx;sy=sy<0?0:sy>H-1.001?H-1.001:sy;
+    const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,i0=(y0*W+x0)*4,i1=i0+4,i2=i0+W*4,i3=i2+4,o=(y*W+x)*4;
+    const dim=1-.1*w*draft.flick;
+    for(let c=0;c<3;c++){
+     const top=src[i0+c]+(src[i1+c]-src[i0+c])*fx,bottom=src[i2+c]+(src[i3+c]-src[i2+c])*fx;
+     out[o+c]=(top+(bottom-top)*fy)*dim;
+    }
+    out[o+3]=255;
+   }
   }
+  candleWindContext.putImageData(draftPixels,0,0);
   candleWind.hidden=false;
+  const glow=(1-.22*draft.flick*(.6+.4*Math.sin(t*23)*Math.sin(t*9.7))).toFixed(3);
+  candleLight.style.filter=candleGlow.style.filter=`brightness(${glow})`;
  }
  candleWindFrame=requestAnimationFrame(animateCandleDraft);
 }
-candleFlameZone.addEventListener('pointerenter',event=>{
+let lastDraftMove=null;
+candleFlameZone.addEventListener('pointermove',event=>{
  if(event.pointerType!=='mouse'||!candleWindContext||candleReducedMotion.matches)return;
- flameHovered=true;
+ const r=draftPatchRect(),now=event.timeStamp;
+ if(!r.width)return;
+ if(lastDraftMove&&now>lastDraftMove.t){
+  const moved=Math.hypot(event.clientX-lastDraftMove.x,event.clientY-lastDraftMove.y)/r.height;
+  draftSpeed=Math.min(1.4,draftSpeed*.6+moved/((now-lastDraftMove.t)/1000)*.04);
+ }
+ lastDraftMove={x:event.clientX,y:event.clientY,t:now};
+ draftPointer={x:(event.clientX-r.left)/r.width,y:(event.clientY-r.top)/r.height};
  if(!candleWindFrame)candleWindFrame=requestAnimationFrame(animateCandleDraft);
 });
-candleFlameZone.addEventListener('pointerleave',()=>{flameHovered=false});
+candleFlameZone.addEventListener('pointerleave',()=>{draftPointer=null;lastDraftMove=null});
 function syncCandlePlayback(){
  if(document.hidden||candleReducedMotion.matches||bookIntro.classList.contains('gone'))candleVideo.pause();
  else candleVideo.play().catch(()=>{});
