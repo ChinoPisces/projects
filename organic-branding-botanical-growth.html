@@ -2246,8 +2246,8 @@ function setTreeSpecies(species){
 const treeLifeLabel=document.createElement('span');treeLifeLabel.className='tree-life-label';treeLifeLabel.textContent='Biology';$('environment').prepend(treeLifeLabel);$('environment').setAttribute('aria-label','Biology');
 const returnFlowButton=document.createElement('button');returnFlowButton.type='button';returnFlowButton.setAttribute('aria-pressed','false');returnFlowButton.innerHTML='<span>Nourishment</span><span class="toggle-state">Off</span>';
 returnFlowButton.onclick=()=>{reverseNutrientFlow=!reverseNutrientFlow;returnFlowButton.setAttribute('aria-pressed',String(reverseNutrientFlow));returnFlowButton.querySelector('.toggle-state').textContent=reverseNutrientFlow?'On':'Off';drawPollen();$('live').textContent='Nourishment '+(reverseNutrientFlow?'on.':'off.');};$('environment').append(returnFlowButton);
-const speciesPanel=document.createElement('div');speciesPanel.className='tree-species-panel';speciesPanel.setAttribute('role','group');speciesPanel.setAttribute('aria-label','Tree species');
-const speciesHeading=document.createElement('span');speciesHeading.className='species-heading';speciesHeading.textContent='Tree Species';speciesPanel.append(speciesHeading);
+const speciesPanel=document.createElement('div');speciesPanel.className='tree-species-panel';speciesPanel.setAttribute('role','group');speciesPanel.setAttribute('aria-label','Species');
+const speciesHeading=document.createElement('span');speciesHeading.className='species-heading';speciesHeading.textContent='Species';speciesPanel.append(speciesHeading);
 for(const [species,label] of [['oak','Oak'],['lychee','Lychee']]){
  const button=document.createElement('button');button.type='button';button.dataset.treeSpeciesChoice=species;button.setAttribute('aria-pressed',String(species==='oak'));button.setAttribute('aria-label',label+' tree');button.title=species==='oak'?'Oak tree — Lobed leaves and acorns.':'Lychee tree — Slender, pointed leaves and red lychee fruit.';
  if(species==='oak'){const icon=originalSeed.querySelector('svg').cloneNode(true);icon.setAttribute('aria-hidden','true');button.append(icon);}
