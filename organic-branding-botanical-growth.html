@@ -533,11 +533,13 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
  --face-width:cos(var(--turn-angle));
  --turn-scale:calc(1 + var(--specimen-turn-progress) * var(--specimen-enlarge, .12));
  --shadow-side:.17;
- transition:--specimen-turn-progress .52s cubic-bezier(.3,.12,.2,1);
+ --specimen-flip-duration:.52s;
+ transition:--specimen-turn-progress var(--specimen-flip-duration) cubic-bezier(.3,.12,.2,1),
+  z-index var(--specimen-flip-duration) step-end;
 }
-.desk-specimen-card[aria-expanded="true"]{--specimen-turn-progress:1}
-/* Keep the last handled card above its neighbor through the entire return flip. */
-.desk-specimen-card.is-front{z-index:2}
+/* Change the overlap once the card has settled on either face. */
+.desk-specimen-card[aria-expanded="true"]{--specimen-turn-progress:1;z-index:2}
+.desk-specimen-card[aria-expanded="true"].is-front{z-index:3}
 /* Project the turning sheet away from the flame. The close shadow falls away as the card lifts. */
 .desk-specimen-card::before,.desk-specimen-card::after{
  content:'';position:absolute;inset:3% 7% 2%;border-radius:4px;pointer-events:none;
