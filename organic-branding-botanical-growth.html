@@ -2299,9 +2299,8 @@ crossPollinationButton.onclick=()=>{setCrossPollination(!crossPollination);close
 $('reset').addEventListener('click',()=>setCrossPollination(false));
 $('environment').append(crossPollinationButton);
 // Wind: a light prevailing breeze, with gusts every few seconds that sweep across the canopy.
-// Each gust is a travelling front, so branches bend in turn as it passes; a few loose leaves tumble with it.
-let windOn=false,windDir=1,windNextGust=0;const windGusts=[],windLeaves=[];
-const windLeafLayer=document.createElementNS(NS,'g');windLeafLayer.id='wind-leaves';windLeafLayer.setAttribute('aria-hidden','true');$('pollen').after(windLeafLayer);
+// Each gust is a travelling front, so branches bend in turn as it passes.
+let windOn=false,windDir=1,windNextGust=0,windNextFall=0;const windGusts=[];
 function windAt(x,now){
  const W=$('world').clientWidth||1;let push=.22*windDir;
  for(const g of windGusts){
@@ -2311,41 +2310,80 @@ function windAt(x,now){
  }
  return push;
 }
-function spawnWindLeaf(g,now,delay){
- const shapes=$('botanical-foliage').querySelectorAll('.botanical-leaf-shape');if(!shapes.length||!visualStates.leaves)return;
- const W=$('world').clientWidth,ids=Object.keys(els).filter(id=>visible(id)&&id!=='seed'&&!roots.includes(id)&&!roots.includes(data[id].parent));
- const seed=positions.seed;if(!seed||!ids.length)return;
- const top=Math.min(...ids.map(id=>positions[id].y)),bottom=seed.y-60;
- const leaf=shapes[Math.floor(Math.random()*shapes.length)].cloneNode(false);leaf.removeAttribute('style');
- const holder=document.createElementNS(NS,'g');holder.append(leaf);windLeafLayer.append(holder);
- windLeaves.push({el:holder,start:now+delay,dur:4200+Math.random()*2200,dir:g.dir,W,
-  y:top+(bottom-top)*Math.random(),sway:18+Math.random()*26,fall:40+Math.random()*80,spin:(1+Math.random()*1.6)*(Math.random()<.5?-1:1),scale:.95+Math.random()*.4,phase:Math.random()*6});
+// Falling leaves: a real leaf lets go of its twig, rocks and spins down to the ground, then fades;
+// the spot it left regrows a few seconds later so the canopy never thins out.
+const fallLayer=document.createElementNS(NS,'g');fallLayer.id='falling-leaves';fallLayer.setAttribute('aria-hidden','true');$('pollen').after(fallLayer);
+const fallingLeaves=[];let fallFrame=0;
+function canopyLeaves(){return [...$('botanical-foliage').querySelectorAll('.botanical-leaf-shape')].filter(l=>!l.dataset.fallen&&l.getBoundingClientRect().width)}
+function dropLeaf(leaf,drift=0){
+ if(!leaf||leaf.dataset.fallen||reduced.matches||!visualStates.leaves||!started)return;
+ const svg=$('svg'),ctm=leaf.getScreenCTM(),root=svg.getScreenCTM();if(!ctm||!root)return;
+ const m=root.inverse().multiply(ctm),box=leaf.getBBox(),seed=positions.seed;if(!seed)return;
+ const at=new DOMPoint(box.x+box.width/2,box.y+box.height/2).matrixTransform(m);
+ const copy=leaf.cloneNode(false);copy.removeAttribute('style');delete copy.dataset.fallen;
+ const holder=document.createElementNS(NS,'g');holder.append(copy);fallLayer.append(holder);
+ leaf.dataset.fallen='1';leaf.style.transition='none';leaf.style.opacity='0';
+ const ground=seed.y+6+Math.random()*26;
+ fallingLeaves.push({el:holder,leaf,m:`matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`,x:at.x,y:at.y,start:performance.now(),
+  dur:3200+Math.random()*1800+Math.max(0,ground-at.y)*4,fall:Math.max(30,ground-at.y),drift:drift+(Math.random()-.5)*50,
+  sway:10+Math.random()*16,rock:25+Math.random()*25,spin:(Math.random()-.5)*160,phase:Math.random()*6});
+ if(!fallFrame)fallFrame=requestAnimationFrame(animateFallingLeaves);
 }
+function animateFallingLeaves(now){
+ fallFrame=0;
+ for(let i=fallingLeaves.length-1;i>=0;i--){
+  const l=fallingLeaves[i],t=(now-l.start)/l.dur;
+  if(t>=1){l.el.remove();fallingLeaves.splice(i,1);
+   // Regrow the leaf it came from.
+   setTimeout(()=>{if(!l.leaf.isConnected)return;l.leaf.style.transition='opacity 1.6s ease';l.leaf.style.opacity='';setTimeout(()=>{delete l.leaf.dataset.fallen;l.leaf.style.transition=''},1700)},2500+Math.random()*4000);
+   continue}
+  // Fall for the first 85%, then rest on the ground and fade.
+  const f=Math.min(1,t/.85),drop=f*f*(1.6-.6*f),windPush=windOn?windAt(l.x,now)*f*28:0;
+  const x=l.drift*f+windPush+Math.sin(f*Math.PI*3+l.phase)*l.sway*(1-f*.6),y=l.fall*drop;
+  const angle=Math.sin(f*Math.PI*4+l.phase)*l.rock*(1-f*.5)+l.spin*f;
+  l.el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)} ${l.x.toFixed(1)} ${l.y.toFixed(1)}) ${l.m}`);
+  l.el.setAttribute('opacity',t<.85?'1':String(((1-t)/.15).toFixed(2)));
+ }
+ if(fallingLeaves.length)fallFrame=requestAnimationFrame(animateFallingLeaves);
+}
+function clearFallingLeaves(){for(const l of fallingLeaves){l.el.remove();l.leaf.style.opacity='';l.leaf.style.transition='';delete l.leaf.dataset.fallen}fallingLeaves.length=0}
+// Now and then a brisk pass of the cursor through the foliage shakes a leaf or two loose.
+let pointerShakeReady=0,lastShake=null;
+$('world').addEventListener('pointermove',event=>{
+ if(event.pointerType!=='mouse'||!started||reduced.matches||!visualStates.leaves)return;
+ const now=event.timeStamp,prev=lastShake;lastShake={x:event.clientX,y:event.clientY,t:now};
+ if(!prev||now<pointerShakeReady)return;
+ const speed=Math.hypot(event.clientX-prev.x,event.clientY-prev.y)/Math.max(1,now-prev.t);
+ if(speed<.45||Math.random()>.06)return;
+ const near=new Set();
+ for(let k=0;k<9;k++){const a=k/9*Math.PI*2,r=k?16+Math.random()*18:0;
+  for(const el of document.elementsFromPoint(event.clientX+Math.cos(a)*r,event.clientY+Math.sin(a)*r))if(el.classList?.contains('botanical-leaf-shape')&&!el.dataset.fallen)near.add(el)}
+ if(!near.size)return;
+ pointerShakeReady=now+1400+Math.random()*1600;
+ const pick=[...near].sort(()=>Math.random()-.5).slice(0,1+Math.floor(Math.random()*Math.min(3,near.size)));
+ const push=Math.max(-40,Math.min(40,(event.clientX-prev.x)*2));
+ pick.forEach((leaf,i)=>setTimeout(()=>dropLeaf(leaf,push),i*140));
+});
 function windTick(now){
  if(now>=windNextGust){
   const g={start:now,dur:2600+Math.random()*1200,power:.8+Math.random()*.45,dir:Math.random()<.85?windDir:-windDir};
   windGusts.push(g);windNextGust=now+g.dur*.6+1500+Math.random()*2800;
-  if(!reduced.matches){const n=3+Math.floor(Math.random()*3);for(let i=0;i<n;i++)spawnWindLeaf(g,now,i*350+Math.random()*500)}
  }
  for(let i=windGusts.length-1;i>=0;i--)if(now>windGusts[i].start+windGusts[i].dur)windGusts.splice(i,1);
- for(let i=windLeaves.length-1;i>=0;i--){
-  const l=windLeaves[i],p=(now-l.start)/l.dur;
-  if(p<0){l.el.setAttribute('opacity','0');continue}
-  if(p>=1){l.el.remove();windLeaves.splice(i,1);continue}
-  const x=l.dir>0?-40+(l.W+80)*p:l.W+40-(l.W+80)*p,y=l.y+Math.sin(p*Math.PI*3+l.phase)*l.sway+p*l.fall;
-  const angle=p*360*l.spin+Math.sin(p*9+l.phase)*25;
-  l.el.setAttribute('opacity',String(Math.min(1,p*8,(1-p)*8)));
-  l.el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${l.scale.toFixed(2)})`);
+ // Once in a while the wind takes a leaf.
+ if(now>=windNextFall){
+  windNextFall=now+3500+Math.random()*6000;
+  const leaves=canopyLeaves();if(leaves.length)dropLeaf(leaves[Math.floor(Math.random()*leaves.length)],windDir*30);
  }
 }
 const windButton=document.createElement('button');windButton.type='button';windButton.setAttribute('aria-pressed','false');windButton.innerHTML='<span>Wind</span><span class="toggle-state">Off</span>';
 function setWind(on){
  windOn=on;windButton.setAttribute('aria-pressed',String(on));windButton.querySelector('.toggle-state').textContent=on?'On':'Off';
- windGusts.length=0;windLeaves.length=0;windLeafLayer.replaceChildren();
- if(on){windDir=Math.random()<.5?1:-1;windNextGust=performance.now()+400}else breezeSettling=true;
+ windGusts.length=0;
+ if(on){windDir=Math.random()<.5?1:-1;const now=performance.now();windNextGust=now+400;windNextFall=now+2500+Math.random()*3000}else breezeSettling=true;
 }
 windButton.onclick=()=>{setWind(!windOn);closeDetail();$('live').textContent='Wind '+(windOn?'on.':'off.')};
-$('reset').addEventListener('click',()=>setWind(false));
+$('reset').addEventListener('click',()=>{setWind(false);clearFallingLeaves()});
 $('environment').append(windButton);
 const speciesPanel=document.createElement('div');speciesPanel.className='tree-species-panel';speciesPanel.setAttribute('role','group');speciesPanel.setAttribute('aria-label','Species');
 const speciesHeading=document.createElement('span');speciesHeading.className='species-heading';speciesHeading.textContent='Species';speciesPanel.append(speciesHeading);
