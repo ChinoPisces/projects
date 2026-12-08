@@ -508,13 +508,13 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .plate-ring-toggle::before{content:'';position:absolute;left:50%;top:50%;width:var(--ring,10px);aspect-ratio:1;translate:-50% -50%;box-sizing:border-box;
  border-radius:50%;border:calc(var(--ring,10px) * .185) solid #000;background:#0000;
  transition:scale .24s cubic-bezier(.3,.6,.3,1),background-color .16s ease}
-.plate-ring-toggle-label{position:absolute;left:calc(50% + var(--ring,10px) * 4.8);bottom:calc(50% + var(--ring,10px) * .55 + 3px);translate:-50% 3px;
+.plate-ring-toggle-label{position:absolute;left:calc(50% + var(--ring,10px) * 2.75);bottom:calc(50% + var(--ring,10px) * .3 + 2px);translate:-50% 3px;
  font:600 max(8px,calc(var(--ring,10px) * 1.05))/1 "DM Sans",system-ui,sans-serif;letter-spacing:.16em;padding-left:.16em;color:#000;
  white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .14s ease,translate .2s ease}
 .plate-ring-toggle:is(:hover,:focus-visible)::before{scale:2.5;background-color:#000}
 .plate-ring-toggle:is(:hover,:focus-visible) .plate-ring-toggle-label{opacity:1;translate:-50% 0;transition:opacity .2s ease .06s,translate .24s ease .06s}
 .plate-ring-toggle:focus-visible{outline:none}
-.mobile-header .plate-ring-toggle-label{background:#f4efdf;padding:2px 3px 1px calc(3px + .16em);border-radius:3px;bottom:calc(50% + var(--ring,10px) * .55 + 1px)}
+.mobile-header .plate-ring-toggle-label{left:calc(50% + var(--ring,10px) * 3.15)}
 .plate-ring-toggle[aria-expanded="true"]::before{background-color:#000}
 .plate-heading .plate-description{overflow:hidden}
 .plate-description .plate-description-slide{display:block;translate:-102% 0;visibility:hidden;
