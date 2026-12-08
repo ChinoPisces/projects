@@ -507,13 +507,12 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .plate-ring-toggle::before{content:'';position:absolute;left:var(--ring-x,0);top:var(--ring-y,0);width:var(--ring,10px);aspect-ratio:1;translate:-50% -50%;box-sizing:border-box;
  border-radius:50%;border:calc(var(--ring,10px) * .185) solid #000;background:#0000;
  transition:scale .24s cubic-bezier(.3,.6,.3,1),background-color .16s ease}
-.plate-ring-toggle-label{position:absolute;left:calc(var(--ring-x,0px) + var(--ring,10px) * 2.75);top:calc(var(--ring-y,0px) - var(--ring,10px) * .3 - 2px);translate:-50% calc(-100% + 3px);
- font:600 max(8px,calc(var(--ring,10px) * 1.05))/1 "DM Sans",system-ui,sans-serif;letter-spacing:.16em;padding-left:.16em;color:#000;
- white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .14s ease,translate .2s ease}
+.plate-ring-toggle-label{position:absolute;left:var(--ring-x,0px);top:var(--ring-y,0px);translate:-50% -50%;
+ font:700 calc(var(--ring,10px) * 1.7)/1 "DM Sans",system-ui,sans-serif;color:#f3ead6;
+ pointer-events:none;opacity:0;scale:.4;transition:opacity .12s ease,scale .12s ease}
 .plate-ring-toggle:is(:hover,:focus-visible)::before{scale:2.5;background-color:#000}
-.plate-ring-toggle:is(:hover,:focus-visible) .plate-ring-toggle-label{opacity:1;translate:-50% -100%;transition:opacity .2s ease .06s,translate .24s ease .06s}
+.plate-ring-toggle:is(:hover,:focus-visible) .plate-ring-toggle-label{opacity:1;scale:1;transition:opacity .18s ease .1s,scale .22s ease .08s}
 .plate-ring-toggle:focus-visible{outline:none}
-.mobile-header .plate-ring-toggle-label{left:calc(var(--ring-x,0px) + var(--ring,10px) * 3.15)}
 .plate-ring-toggle[aria-expanded="true"]::before{background-color:#000}
 .plate-heading .plate-description{overflow:hidden}
 .plate-description .plate-description-slide{display:block;translate:-102% 0;visibility:hidden;
@@ -3840,7 +3839,7 @@ $('startBtn').onclick=openBook;
   slide.append(...text.childNodes);text.append(slide);text.id||(text.id='plate-description');
   const ring=document.createElement('button');ring.type='button';ring.className='plate-ring-toggle';
   ring.setAttribute('aria-controls',text.id);ring.setAttribute('aria-expanded','false');
-  ring.setAttribute('aria-label','About this guide');ring.innerHTML='<span class="plate-ring-toggle-label" aria-hidden="true">INFO</span>';
+  ring.setAttribute('aria-label','About this guide');ring.innerHTML='<span class="plate-ring-toggle-label" aria-hidden="true">?</span>';
   heading.append(ring);
   // Sit exactly on the artwork's ring, wherever the heading is laid out.
   const place=()=>{
