@@ -638,6 +638,7 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 .desk-specimen-seeds img{position:absolute;inset:0;width:100%;height:auto;user-select:none}
 .desk-specimen-acorn{clip-path:inset(0 57% 0 0)}
 .desk-specimen-fruit{clip-path:inset(0 0 0 43%);transform-origin:70% 10%;transform:translateX(14%) scale(1.5)}
+.desk-specimen-acorn,.desk-specimen-fruit{pointer-events:auto}
 @media(max-width:800px){.desk-specimen-lychee,.desk-specimen-seeds{display:none}}
 @media(max-width:540px){.desk-specimen{display:none}}
 .desk-candle{left:var(--candle-left);top:var(--candle-top);width:var(--candle-size);aspect-ratio:1;z-index:1;
@@ -2588,6 +2589,35 @@ deskAcorn.src='organic-branding-assets/desk-acorn-lychee.webp';
 const deskLycheeFruit=deskAcorn.cloneNode();
 deskLycheeFruit.className='desk-specimen-fruit';
 deskSeeds.append(deskAcorn,deskLycheeFruit);
+// A light nudge on rollover: each fruit is pushed away from where the pointer comes in, then settles.
+// The lychee rolls with the push; the acorn rocks on its belly. Points are fractions of the shared image.
+{
+ const fruits=[
+  {el:deskAcorn,centre:[.22,.9],roll:0,rock:5,push:1.6},
+  {el:deskLycheeFruit,centre:[.71,.51],roll:1,rock:0,push:2.2,radius:.27}
+ ];
+ const tilt=7*Math.PI/180;
+ const nudge=(fruit,event)=>{
+  if(reduced.matches||fruit.el.getAnimations().some(a=>a.id==='nudge'&&a.playState==='running'))return;
+  const r=fruit.el.getBoundingClientRect(),w=fruit.el.offsetWidth,h=fruit.el.offsetHeight;
+  // Push away from the pointer, turned into the tray's own slightly rotated frame.
+  let dx=r.left+r.width*fruit.centre[0]-event.clientX,dy=r.top+r.height*fruit.centre[1]-event.clientY;
+  const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;
+  const lx=dx*Math.cos(tilt)+dy*Math.sin(tilt),ly=-dx*Math.sin(tilt)+dy*Math.cos(tilt);
+  const origin=getComputedStyle(fruit.el).transformOrigin.split(' ').map(parseFloat);
+  const cx=fruit.centre[0]*w-origin[0],cy=fruit.centre[1]*h-origin[1];
+  const frame=k=>{const tx=lx*fruit.push*k,ty=ly*fruit.push*k*.6;
+   const angle=fruit.roll?tx/(fruit.radius*w)*180/Math.PI:fruit.rock*Math.sign(lx||1)*k;
+   return {transform:`translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) translate(${cx}px,${cy}px) rotate(${angle.toFixed(2)}deg) translate(${-cx}px,${-cy}px)`}};
+  const a=fruit.el.animate([0,1,-.38,.14,-.04,0].map((k,i)=>({...frame(k),offset:[0,.18,.46,.7,.86,1][i]})),
+   {duration:1000,easing:'cubic-bezier(.3,.7,.4,1)',composite:'add'});
+  a.id='nudge';
+ };
+ for(const fruit of fruits){
+  fruit.el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')nudge(fruit,e)});
+  fruit.el.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')nudge(fruit,e)});
+ }
+}
 const deskSpecimenGroup=document.createElement('div');
 deskSpecimenGroup.className='desk-specimen-group';
 deskSpecimenGroup.append(deskSeeds,deskSpecimen,deskLycheeCard);
