@@ -497,6 +497,14 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 @media(prefers-reduced-motion:reduce){
  #scene .plate-heading .title-artwork::after,#scene .plate-heading .title-artwork::before{transition:none}
 }
+/* Panel headlines darken and grow a little while their panel is under the pointer. */
+#stages .label,.tree-life-label,.species-heading{transform-origin:50% 60%;transition:color .25s ease,scale .25s cubic-bezier(.3,.6,.3,1)}
+@media (hover:hover){
+ #stages:hover .label,
+ #environment:hover:not(:has(.tree-species-panel:hover)) .tree-life-label,
+ .tree-species-panel:hover .species-heading{color:#3b2a17!important;scale:1.1}
+}
+@media(prefers-reduced-motion:reduce){#stages .label,.tree-life-label,.species-heading{transition:color .25s ease}}
 #intro.book-intro .book-page-preview > .world::before{inset:var(--backdrop-margin,0px)}
 #intro.book-intro .book-page-preview > .world{position:absolute;left:0;top:0;min-width:0!important;min-height:0!important;transform-origin:0 0}
 .book-preview-acorn{position:absolute;z-index:9;transform:translate(-50%,-50%);pointer-events:none}
