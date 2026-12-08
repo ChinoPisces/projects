@@ -500,8 +500,8 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 /* The hollow ring on the title's left opens the guide's introduction. The artwork's own ring is
    cut out and redrawn here so it can grow on rollover; the text slides out from behind its left edge. */
 .plate-heading .handwritten-title{
- -webkit-mask:radial-gradient(1.66% 1.42% at 23.65% 45.76%,#0000 96%,#000 100%);
- mask:radial-gradient(1.66% 1.42% at 23.65% 45.76%,#0000 96%,#000 100%)}
+ -webkit-mask:radial-gradient(1.66% 1.42% at 25.57% 45.8%,#0000 96%,#000 100%);
+ mask:radial-gradient(1.66% 1.42% at 25.57% 45.8%,#0000 96%,#000 100%)}
 .plate-ring-toggle{position:absolute;z-index:3;left:var(--hot-x,0);top:var(--hot-y,0);width:var(--hot-w,0);height:var(--hot-h,0);
  margin:0;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .plate-ring-toggle::before{content:'';position:absolute;left:var(--ring-x,0);top:var(--ring-y,0);width:var(--ring,10px);aspect-ratio:1;translate:-50% -50%;box-sizing:border-box;
@@ -3849,7 +3849,7 @@ $('startBtn').onclick=openBook;
    // The whole left half of the logo is the hotspot; the right half still returns to the book.
    const a=art.getBoundingClientRect(),top=Math.max(a.top,r.top),bottom=Math.min(a.bottom,r.bottom);
    for(const [k,v] of [['--hot-x',a.left-h.left],['--hot-y',top-h.top],['--hot-w',a.width/2],['--hot-h',bottom-top],
-    ['--ring-x',r.left-a.left+r.width*.2365],['--ring-y',r.top-top+r.height*.4576]])ring.style.setProperty(k,v.toFixed(2)+'px');
+    ['--ring-x',r.left-a.left+r.width*.2557],['--ring-y',r.top-top+r.height*.458]])ring.style.setProperty(k,v.toFixed(2)+'px');
    ring.style.setProperty('--ring',(r.width*.0322).toFixed(2)+'px');
   };
   new ResizeObserver(place).observe(img);new ResizeObserver(place).observe(heading);
