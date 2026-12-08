@@ -2151,7 +2151,7 @@ function syncGrowthFigures(){
    el.className='growth-figure';el.dataset.figure=id;el.hidden=true;
    el.innerHTML='<strong><img class="figure-headline-art"></strong><span></span>';
    const art=growthFigureArtwork[id],img=el.querySelector('img');
-   const scale=30/333,titleStart=growthFigureTitleStart[id];
+   const scale=35/333,titleStart=growthFigureTitleStart[id];
    img.src=art.src;img.alt=title;img.width=art.width;img.height=art.height;
    img.style.width=(art.width*scale)+'px';
    img.style.marginLeft=(-titleStart*scale)+'px';
