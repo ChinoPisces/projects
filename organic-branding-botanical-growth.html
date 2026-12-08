@@ -1969,7 +1969,7 @@ function drawPollen(){
    }
   }
  }));
- // Cross-pollination: pollen drifts on the breeze between the visible branches and leaves.
+ // Geitonogamy: pollen drifts between the visible branches and leaves of the same tree.
  function drift(){if(!crossPollination||!started)return;let modules=Object.keys(els).filter(id=>visible(id)&&id!=='seed'&&!roots.includes(id)&&!roots.includes(data[id].parent));
   if(modules.length>1){
    let burst=2+Math.floor(Math.random()*2);
@@ -2293,9 +2293,9 @@ function setTreeSpecies(species){
 const treeLifeLabel=document.createElement('span');treeLifeLabel.className='tree-life-label';treeLifeLabel.textContent='Biology';$('environment').prepend(treeLifeLabel);$('environment').setAttribute('aria-label','Biology');
 const returnFlowButton=document.createElement('button');returnFlowButton.type='button';returnFlowButton.setAttribute('aria-pressed','false');returnFlowButton.innerHTML='<span>Nourishment</span><span class="toggle-state">Off</span>';
 returnFlowButton.onclick=()=>{reverseNutrientFlow=!reverseNutrientFlow;returnFlowButton.setAttribute('aria-pressed',String(reverseNutrientFlow));returnFlowButton.querySelector('.toggle-state').textContent=reverseNutrientFlow?'On':'Off';drawPollen();$('live').textContent='Nourishment '+(reverseNutrientFlow?'on.':'off.');};$('environment').append(returnFlowButton);
-const crossPollinationButton=document.createElement('button');crossPollinationButton.type='button';crossPollinationButton.setAttribute('aria-pressed','false');crossPollinationButton.innerHTML='<span>Cross-pollination</span><span class="toggle-state">Off</span>';
+const crossPollinationButton=document.createElement('button');crossPollinationButton.type='button';crossPollinationButton.setAttribute('aria-pressed','false');crossPollinationButton.innerHTML='<span>Geitonogamy</span><span class="toggle-state">Off</span>';
 function setCrossPollination(on){crossPollination=on;crossPollinationButton.setAttribute('aria-pressed',String(on));crossPollinationButton.querySelector('.toggle-state').textContent=on?'On':'Off';drawPollen()}
-crossPollinationButton.onclick=()=>{setCrossPollination(!crossPollination);closeDetail();$('live').textContent='Cross-pollination '+(crossPollination?'on.':'off.')};
+crossPollinationButton.onclick=()=>{setCrossPollination(!crossPollination);closeDetail();$('live').textContent='Geitonogamy '+(crossPollination?'on.':'off.')};
 $('reset').addEventListener('click',()=>setCrossPollination(false));
 $('environment').append(crossPollinationButton);
 // Wind: a light prevailing breeze, with gusts every few seconds that sweep across the canopy.
