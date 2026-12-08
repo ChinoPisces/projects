@@ -461,7 +461,8 @@ svg#svg{filter:none}.edge{filter:none}#pollen .nutrient,#pollen .airborne,#polle
 #intro.book-intro{perspective:1800px;overflow:hidden;padding:20px;isolation:isolate;background:transparent}
 #intro.book-intro .book-page-preview{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;isolation:isolate}
 #intro.book-intro .book-spread-preview{inset:auto;z-index:9;opacity:0}
-#intro.book-intro .book-spread-preview[hidden]{display:none}
+#intro.book-intro .book-spread-preview[hidden],
+#intro.book-intro .intro-book:not(.book-open) .book-spread-preview{display:none}
 .book-preview-glow{position:absolute;z-index:9;transform:translate(-50%,-50%);pointer-events:none}
 .book-glow-flight{position:fixed;z-index:110;pointer-events:none;margin:0}
 /* The printed acorn shows under the cover (and in the corner peel) until the click; after that only the glowing acorn is seen. */
@@ -2800,6 +2801,8 @@ let bookWindowFrame=0;
 function clearBookWindow(){
  cancelAnimationFrame(bookWindowFrame);
  bookWindowFrame=0;
+ bookSpreadPreview.hidden=true;
+ bookSpreadPreview.style.removeProperty('opacity');
 }
 // The live backdrop is wider than a book page. Give the preview a margin of sky above and ground
 // below (a multiple of the 500px grain tile, so the texture stays aligned) so no bare paper shows mid-zoom.
